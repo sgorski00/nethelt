@@ -3,7 +3,7 @@
 
 \section{Struktura bazy danych}
 
-Na rysunku \ref{fig:db-diagram} przedstawiono schemat relacyjnej bazy danych aplikacji NetHelt. Diagram obrazuje strukturę tabel oraz relacje pomiędzy encjami systemu. Schemat bazy jest tworzony i aktualizowany za pomocą migracji narzędzia Flyway.
+Na rysunku \ref{fig:db-diagram} przedstawiono schemat relacyjnej bazy danych aplikacji. Diagram obrazuje strukturę tabel oraz relacje pomiędzy encjami systemu. Schemat bazy jest tworzony i aktualizowany za pomocą migracji narzędzia Flyway.
 
 Centralnym elementem modelu jest tabela \texttt{users}, przechowująca dane logowania użytkowników wraz z przypisaną rolą (\texttt{USER} lub \texttt{ADMIN}). Dane profilu, takie jak nazwa użytkownika, imię czy nazwisko, zapisywane są w osobnej tabeli \texttt{profiles}. Konta powiązane z zewnętrznymi dostawcami tożsamości (Google, GitHub) przechowywane są w tabeli \texttt{user\_identities}, a tokeny odświeżania sesji oraz tokeny resetowania hasła w tabelach \texttt{refresh\_tokens} i \texttt{password\_reset\_tokens}.
 
@@ -23,7 +23,7 @@ Kolumny takie jak \texttt{role}, \texttt{type}, \texttt{status} czy \texttt{chan
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=1.0\textwidth]{./images/nethelt-db-diagram.png}
-	\caption{Diagram bazy danych aplikacji NetHelt\\Źródło: Opracowanie własne w witrynie internetowej https://dbdiagram.io/}
+	\includegraphics[width=1.0\textwidth]{./images/diagrams/db-diagram.png}
+	\caption{Diagram bazy danych aplikacji\\Źródło: Opracowanie własne w witrynie internetowej https://dbdiagram.io/}
 	\label{fig:db-diagram}
 \end{figure}
