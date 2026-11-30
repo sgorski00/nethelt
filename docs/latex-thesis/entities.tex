@@ -1,0 +1,247 @@
+% Definicje encji aplikacji.
+% Plik przeznaczony do dołączenia w rozdziale API: \input{entities}
+
+\newcommand{\entitytable}[3]{%
+	\begin{table}[H]
+		\centering
+		\caption{#1}
+		\label{#2}
+		\vspace{10pt}
+		\footnotesize
+		\setstretch{1}
+		\begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{7.4cm}}
+			\toprule
+			Atrybut & Typ & Opis \\
+			\midrule
+			#3
+			\bottomrule
+		\end{tabular}
+
+		\vspace{10pt}
+		\small Źródło: opracowanie własne
+	\end{table}%
+}
+
+\section{Definicje encji}
+\label{sec:entities}
+
+\subsection{Sposób opisu encji}
+
+Encja to rozróżnialny obiekt dziedziny, np. osoba, rzecz lub zdarzenie, o którym system przechowuje informacje w bazie danych \cite{4}. Poniżej opisano encje aplikacji wraz z ich atrybutami. Encje dziedziczące wspólną konfigurację lub rozszerzenie wyniku (np. konfiguracja zadania typu \texttt{PING}) opisano razem z encją nadrzędną. Każda encja posiada identyfikator \texttt{id} będący kluczem głównym, dlatego atrybut ten pominięto w tabelach.
+
+\subsection{Użytkownicy i uwierzytelnianie}
+
+\textbf{Użytkownik} (\texttt{User}) reprezentuje konto w systemie. Konto może posiadać hasło lub być powiązane wyłącznie z zewnętrznym dostawcą tożsamości. Usunięcie konta jest miękkie, co pozwala na jego przywrócenie. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-user}.
+
+\entitytable{Encja Użytkownik}{tab:entity-user}{
+	\texttt{email} & tekst & adres e-mail, unikalny wśród nieusuniętych kont \\
+	\texttt{password\_hash} & tekst, opcjonalny & skrót hasła (BCrypt), pusty dla kont logujących się tylko przez OAuth2 \\
+	\texttt{role} & wyliczenie & rola: \texttt{USER} lub \texttt{ADMIN} \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+	\texttt{deleted\_at} & data i czas, opcjonalny & czas miękkiego usunięcia konta \\
+}
+
+\textbf{Profil} (\texttt{Profile}) przechowuje dane osobowe użytkownika. Użytkownik może posiadać co najwyżej jeden profil. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-profile}.
+
+\entitytable{Encja Profil}{tab:entity-profile}{
+	\texttt{user\_id} & klucz obcy & właściciel profilu (relacja 1:1) \\
+	\texttt{username} & tekst & unikalna nazwa użytkownika \\
+	\texttt{first\_name}, \texttt{last\_name} & tekst, opcjonalny & imię i nazwisko \\
+	\texttt{birth\_date} & data, opcjonalny & data urodzenia \\
+	\texttt{bio} & tekst, opcjonalny & krótki opis użytkownika \\
+}
+
+\textbf{Tożsamość zewnętrzna} (\texttt{UserIdentity}) wiąże konto z kontem u zewnętrznego dostawcy tożsamości. Użytkownik może mieć co najwyżej jedną tożsamość u danego dostawcy. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-identity}.
+
+\entitytable{Encja Tożsamość zewnętrzna}{tab:entity-identity}{
+	\texttt{user\_id} & klucz obcy & właściciel tożsamości \\
+	\texttt{provider} & wyliczenie & dostawca: \texttt{GOOGLE} lub \texttt{GITHUB} \\
+	\texttt{provider\_id} & tekst & identyfikator użytkownika u dostawcy, unikalny w parze z \texttt{provider} \\
+}
+
+\textbf{Token odświeżania} (\texttt{RefreshToken}) pozwala uzyskać nowy token dostępowy bez ponownego logowania. \textbf{Token resetowania hasła} (\texttt{PasswordResetToken}) jest wysyłany e-mailem i pozwala jednorazowo ustawić nowe hasło. Obie encje mają takie same atrybuty. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-tokens}.
+
+\entitytable{Encje Token odświeżania i Token resetowania hasła}{tab:entity-tokens}{
+	\texttt{user\_id} & klucz obcy & właściciel tokenu \\
+	\texttt{token} & tekst & unikalna, losowa wartość tokenu \\
+	\texttt{is\_revoked} & logiczny & czy token został unieważniony \\
+	\texttt{expires\_at} & data i czas & czas wygaśnięcia tokenu \\
+}
+
+\subsection{Sieci i urządzenia}
+
+\textbf{Sieć} (\texttt{Network}) to monitorowana sieć lokalna użytkownika. Użytkownik może posiadać wiele sieci, a usunięcie sieci jest miękkie. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-network}.
+
+\entitytable{Encja Sieć}{tab:entity-network}{
+	\texttt{user\_id} & klucz obcy & właściciel sieci \\
+	\texttt{name} & tekst & nazwa, unikalna wśród nieusuniętych sieci użytkownika \\
+	\texttt{description} & tekst, opcjonalny & opis sieci \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+	\texttt{deleted\_at} & data i czas, opcjonalny & czas miękkiego usunięcia \\
+}
+
+\textbf{Agent} (\texttt{Agent}) reprezentuje klienta desktopowego zainstalowanego w sieci. Do każdej sieci przypisany jest co najwyżej jeden agent. Na podstawie czasu ostatniego sygnału aktywności system wyznacza stan połączenia agenta (\texttt{NEVER\_CONNECTED}, \texttt{ONLINE}, \texttt{OFFLINE}). Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-agent}.
+
+\entitytable{Encja Agent}{tab:entity-agent}{
+	\texttt{network\_id} & klucz obcy & sieć agenta (relacja 1:1) \\
+	\texttt{name} & tekst & nazwa agenta \\
+	\texttt{hashed\_token} & tekst & skrót tokenu dostępowego agenta \\
+	\texttt{token\_created\_at} & data i czas & czas wygenerowania tokenu \\
+	\texttt{last\_heartbeat\_at} & data i czas, opcjonalny & czas ostatniego sygnału aktywności \\
+	\texttt{status} & wyliczenie & \texttt{ACTIVE} lub \texttt{DISABLED} \\
+	\texttt{max\_unavailability\_\allowbreak time} & interwał & czas braku sygnału, po którym agent jest niedostępny (domyślnie 5 minut) \\
+	\texttt{availability\_alert\_\allowbreak state} & wyliczenie & \texttt{OK} lub \texttt{FIRING}, zapobiega wielokrotnemu powiadamianiu o tej samej niedostępności \\
+}
+
+\textbf{Urządzenie} (\texttt{Device}) to host w sieci lokalnej, który jest monitorowany. Nazwa i adres IP urządzenia są unikalne w obrębie sieci. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-device}.
+
+\entitytable{Encja Urządzenie}{tab:entity-device}{
+	\texttt{network\_id} & klucz obcy & sieć, do której należy urządzenie \\
+	\texttt{name} & tekst & nazwa urządzenia \\
+	\texttt{ip\_address} & adres IPv4 & adres IP urządzenia \\
+	\texttt{ip\_numeric} & liczba całkowita & adres IP w postaci liczbowej, używany do filtrowania po zakresie adresów \\
+	\texttt{type} & wyliczenie & \texttt{LAN\_CLIENT}, \texttt{WIFI\_CLIENT} lub \texttt{NETWORK\_DEVICE} \\
+	\texttt{is\_enabled} & logiczny & czy urządzenie jest monitorowane \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+}
+
+\textbf{Skan sieci} (\texttt{DiscoveryScan}) opisuje ostatnie wyszukiwanie urządzeń w sieci zlecone przez użytkownika i wykonane przez agenta. Dla każdej sieci przechowywany jest tylko ostatni skan. \textbf{Wynik skanu} (\texttt{DiscoveryScanResult}) to pojedynczy host, który odpowiedział podczas skanowania. Atrybuty encji przedstawiono w tabelach~\ref{tab:entity-discovery-scan} i~\ref{tab:entity-discovery-result}.
+
+\entitytable{Encja Skan sieci}{tab:entity-discovery-scan}{
+	\texttt{network\_id} & klucz obcy & skanowana sieć (relacja 1:1) \\
+	\texttt{status} & wyliczenie & \texttt{PENDING}, \texttt{RUNNING}, \texttt{COMPLETED}, \texttt{FAILED} lub \texttt{TIMED\_OUT} \\
+	\texttt{range\_start}, \texttt{range\_end} & liczba, opcjonalny & zakres adresów IP (co najwyżej 256 adresów), pusty oznacza podsieć agenta \\
+	\texttt{requested\_at} & data i czas & czas zlecenia skanu \\
+	\texttt{started\_at}, \texttt{finished\_at} & data i czas, opcjonalny & czas rozpoczęcia i zakończenia skanu \\
+	\texttt{failure\_reason} & tekst, opcjonalny & przyczyna niepowodzenia \\
+}
+
+\entitytable{Encja Wynik skanu}{tab:entity-discovery-result}{
+	\texttt{scan\_id} & klucz obcy & skan, w którym wykryto host \\
+	\texttt{ip\_address} & adres IPv4 & adres hosta, unikalny w obrębie skanu \\
+	\texttt{hostname} & tekst, opcjonalny & nazwa hosta \\
+	\texttt{response\_time\_ms} & liczba całkowita & czas odpowiedzi w milisekundach \\
+}
+
+\subsection{Monitorowanie}
+
+\textbf{Zadanie monitorujące} (\texttt{MonitoringTask}) określa, jaka operacja jest cyklicznie wykonywana przez agenta dla danego urządzenia. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-task}.
+
+\entitytable{Encja Zadanie monitorujące}{tab:entity-task}{
+	\texttt{device\_id} & klucz obcy & monitorowane urządzenie \\
+	\texttt{configuration\_id} & klucz obcy & konfiguracja zadania (relacja 1:1) \\
+	\texttt{type} & wyliczenie & \texttt{PING}, \texttt{TELNET} lub \texttt{HTTP\_HEALTHCHECK} \\
+	\texttt{interval} & interwał & odstęp pomiędzy zakończeniem jednego wykonania a rozpoczęciem kolejnego \\
+	\texttt{is\_enabled} & logiczny & czy zadanie jest wykonywane \\
+	\texttt{is\_ai\_analysis\_enabled} & logiczny & czy wyniki zadania są analizowane przez moduł AI \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+}
+
+\textbf{Konfiguracja zadania} (\texttt{MonitoringTaskConfiguration}) jest encją abstrakcyjną. Jej podtypy przechowują parametry zależne od typu zadania. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-task-config}.
+
+\entitytable{Podtypy encji Konfiguracja zadania}{tab:entity-task-config}{
+	\multicolumn{3}{l}{\textit{Konfiguracja PING} (\texttt{PingTaskConfiguration})} \\
+	\texttt{timeout} & interwał & maksymalny czas oczekiwania na odpowiedź \\
+	\midrule
+	\multicolumn{3}{l}{\textit{Konfiguracja TELNET} (\texttt{TelnetTaskConfiguration})} \\
+	\texttt{port} & liczba całkowita & sprawdzany port TCP \\
+	\texttt{timeout} & interwał & maksymalny czas nawiązania połączenia \\
+	\midrule
+	\multicolumn{3}{l}{\textit{Konfiguracja HTTP} (\texttt{HttpHealthcheckTaskConfiguration})} \\
+	\texttt{scheme} & wyliczenie & \texttt{HTTP} lub \texttt{HTTPS} \\
+	\texttt{host} & tekst, opcjonalny & nagłówek \texttt{Host}, domyślnie adres IP urządzenia \\
+	\texttt{port} & liczba całkowita & port usługi \\
+	\texttt{path} & tekst & ścieżka zapytania, zaczynająca się od \texttt{/} \\
+	\texttt{expected\_status\_code} & liczba, opcjonalny & oczekiwany kod odpowiedzi (100--599) \\
+	\texttt{timeout} & interwał & maksymalny czas oczekiwania na odpowiedź \\
+}
+
+\textbf{Wynik monitorowania} (\texttt{MonitoringResult}) to wynik pojedynczego wykonania zadania przesłany przez agenta. Para atrybutów \texttt{task\_id} i \texttt{executed\_at} jest unikalna, dzięki czemu ponownie wysłane wyniki nie są zapisywane podwójnie. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-result}.
+
+\entitytable{Encja Wynik monitorowania}{tab:entity-result}{
+	\texttt{task\_id} & klucz obcy & wykonane zadanie \\
+	\texttt{monitoring\_result\_\allowbreak extension\_id} & klucz obcy & rozszerzenie wyniku (relacja 1:1) \\
+	\texttt{executed\_at} & data i czas & czas wykonania zadania po stronie agenta \\
+	\texttt{success} & logiczny & czy operacja zakończyła się powodzeniem \\
+	\texttt{message} & tekst, opcjonalny & komunikat, np. przyczyna błędu \\
+	\texttt{response\_time\_ms} & liczba, opcjonalny & czas odpowiedzi w milisekundach \\
+	\texttt{created\_at} & data i czas & czas zapisania wyniku na serwerze \\
+}
+
+\textbf{Rozszerzenie wyniku} (\texttt{MonitoringResultExtension}) jest encją abstrakcyjną, analogiczną do konfiguracji zadania. Rozszerzenie wyniku typu \texttt{PING} nie posiada dodatkowych atrybutów, rozszerzenie typu \texttt{TELNET} przechowuje atrybut \texttt{port\_open} (czy port był otwarty), a rozszerzenie typu \texttt{HTTP\_HEALTHCHECK} atrybut \texttt{status\_code} (otrzymany kod odpowiedzi HTTP).
+
+\textbf{Wynik analizy AI} (\texttt{AiAnalysisResult}) zawiera ocenę jednominutowego okna wyników zadania przez model wykrywania anomalii. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-ai-result}.
+
+\entitytable{Encja Wynik analizy AI}{tab:entity-ai-result}{
+	\texttt{task\_id} & klucz obcy & analizowane zadanie \\
+	\texttt{window\_start} & data i czas & początek jednominutowego okna, unikalny w obrębie zadania \\
+	\texttt{ping\_std\_1m} & liczba, opcjonalny & odchylenie standardowe czasu odpowiedzi w oknie \\
+	\texttt{packet\_loss\_1m} & liczba, opcjonalny & odsetek utraconych pakietów w oknie \\
+	\texttt{score} & liczba & wynik anomalii zwrócony przez model \\
+	\texttt{is\_anomaly} & logiczny & czy okno uznano za anomalię \\
+	\texttt{model\_version} & tekst & wersja modelu, który ocenił okno \\
+	\texttt{created\_at} & data i czas & czas zapisania wyniku \\
+}
+
+\textbf{Reguła alertu} (\texttt{AlertRule}) określa warunek, którego spełnienie przez wyniki zadania powoduje wysłanie powiadomienia. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-alert-rule}.
+
+\entitytable{Encja Reguła alertu}{tab:entity-alert-rule}{
+	\texttt{task\_id} & klucz obcy & zadanie, którego dotyczy reguła \\
+	\texttt{condition\_type} & wyliczenie & rodzaj warunku, np. \texttt{CONSECUTIVE\_FAILURES}, \texttt{RESPONSE\_TIME\_ABOVE}, \texttt{NO\_DATA\_FOR} \\
+	\texttt{parameters} & JSON & parametry warunku, np. liczba prób lub próg czasu odpowiedzi \\
+	\texttt{is\_enabled} & logiczny & czy reguła jest aktywna \\
+	\texttt{alert\_state} & wyliczenie & \texttt{OK} lub \texttt{FIRING} \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+}
+
+\subsection{Powiadomienia}
+
+\textbf{Powiadomienie} (\texttt{Notification}) to wiadomość skierowana do użytkownika, np. o niedostępności agenta. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-notification}.
+
+\entitytable{Encja Powiadomienie}{tab:entity-notification}{
+	\texttt{user\_id} & klucz obcy & odbiorca \\
+	\texttt{title} & tekst & tytuł \\
+	\texttt{content} & tekst & treść \\
+	\texttt{read\_at} & data i czas, opcjonalny & czas odczytania w aplikacji webowej \\
+	\texttt{created\_at} & data i czas & czas utworzenia \\
+}
+
+\textbf{Dostarczenie powiadomienia} (\texttt{NotificationDelivery}) opisuje wysyłkę powiadomienia jednym kanałem. Powiadomienie ma po jednym dostarczeniu dla każdego kanału włączonego przez użytkownika, więc może nie mieć żadnego. Nieudane wysyłki są ponawiane do osiągnięcia limitu prób. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-delivery}.
+
+\entitytable{Encja Dostarczenie powiadomienia}{tab:entity-delivery}{
+	\texttt{notification\_id} & klucz obcy & wysyłane powiadomienie \\
+	\texttt{channel} & wyliczenie & \texttt{EMAIL}, \texttt{WEBSOCKET} lub \texttt{TELEGRAM}, unikalny w obrębie powiadomienia \\
+	\texttt{status} & wyliczenie & \texttt{PENDING}, \texttt{SENT}, \texttt{FAILED}, \texttt{EXHAUSTED} lub \texttt{SKIPPED} \\
+	\texttt{attempts} & liczba całkowita & liczba wykonanych prób \\
+	\texttt{last\_error} & tekst, opcjonalny & błąd ostatniej próby \\
+	\texttt{next\_attempt\_at} & data i czas, opcjonalny & czas kolejnej próby \\
+	\texttt{last\_attempt\_at}, \texttt{delivered\_at} & data i czas, opcjonalny & czas ostatniej próby i skutecznego dostarczenia \\
+	\texttt{created\_at}, \texttt{updated\_at} & data i czas & czas utworzenia i ostatniej modyfikacji \\
+}
+
+\textbf{Preferencje powiadomień} (\texttt{NotificationPreferences}) określają, którymi kanałami użytkownik chce otrzymywać powiadomienia. Każdy użytkownik posiada jeden zestaw preferencji, a wybrane kanały zapisywane są jako zbiór wartości (tabela \texttt{notification\_enabled\_channels}). Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-preferences}.
+
+\entitytable{Encja Preferencje powiadomień}{tab:entity-preferences}{
+	\texttt{user\_id} & klucz obcy & właściciel preferencji (relacja 1:1) \\
+	\texttt{enabled\_channels} & zbiór wyliczeń & włączone kanały, domyślnie wszystkie \\
+}
+
+\textbf{Konto Telegram} (\texttt{TelegramAccount}) wiąże konto użytkownika z czatem w komunikatorze Telegram, do którego wysyłane są powiadomienia. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-telegram}.
+
+\entitytable{Encja Konto Telegram}{tab:entity-telegram}{
+	\texttt{user\_id} & klucz obcy & właściciel konta (relacja 1:1) \\
+	\texttt{chat\_id} & liczba całkowita & unikalny identyfikator czatu w Telegramie \\
+	\texttt{linked\_at} & data i czas & czas powiązania konta \\
+}
+
+\subsection{Administracja}
+
+\textbf{Log błędu} (\texttt{ErrorLog}) przechowuje nieobsłużony błąd aplikacji serwerowej, udostępniany administratorowi do przeglądania. Atrybuty encji przedstawiono w tabeli~\ref{tab:entity-error-log}.
+
+\entitytable{Encja Log błędu}{tab:entity-error-log}{
+	\texttt{occurred\_at} & data i czas & czas wystąpienia błędu \\
+	\texttt{logger} & tekst & nazwa klasy, która zgłosiła błąd \\
+	\texttt{message} & tekst & komunikat błędu \\
+	\texttt{stack\_trace} & tekst, opcjonalny & stos wywołań \\
+	\texttt{request\_path} & tekst, opcjonalny & ścieżka zapytania HTTP, podczas którego wystąpił błąd \\
+}
