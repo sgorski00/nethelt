@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import pl.sgorski.nethelt.webapi.exception.domain.user.UserIdentityAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountAlreadyLinkedException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountLinkRequiredException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.IncompleteOAuth2DataException;
@@ -27,6 +28,7 @@ import pl.sgorski.nethelt.webapi.features.auth.oauth2.connect.OAuth2ConnectServi
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2ContextPayload;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2Mode;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2PayloadResolver;
+import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.utils.TestOAuth2Factory;
 
 @ExtendWith(MockitoExtension.class)
@@ -109,6 +111,20 @@ public class OAuth2UserServiceImplTests {
     mockContextPayload(OAuth2Mode.LINK);
     when(connectService.supports(any())).thenReturn(true);
     when(connectService.handle(any())).thenThrow(new AccountAlreadyLinkedException());
+
+    var thrown =
+        assertThrows(OAuth2AuthenticationException.class, () -> userService.loadUser(userRequest));
+    assertEquals("account-already-linked", thrown.getError().getErrorCode());
+  }
+
+  @Test
+  void loadUser_shouldThrowOAuth2Exception_whenUserAlreadyHasIdentityOfProvider() {
+    mockClientRegistration("google");
+    mockGoogleUser();
+    mockContextPayload(OAuth2Mode.LINK);
+    when(connectService.supports(any())).thenReturn(true);
+    when(connectService.handle(any()))
+        .thenThrow(new UserIdentityAlreadyExistsException(AuthProvider.GOOGLE));
 
     var thrown =
         assertThrows(OAuth2AuthenticationException.class, () -> userService.loadUser(userRequest));

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileOperationNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.UserIdentityAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
 
@@ -75,7 +76,7 @@ public class UserTests {
     var user = TestUserFactory.createOAuth2User(AuthProvider.GITHUB);
 
     assertThrows(
-        IllegalStateException.class,
+        UserIdentityAlreadyExistsException.class,
         () -> user.addIdentity(AuthProvider.GITHUB, "test-provider-id-2"));
   }
 

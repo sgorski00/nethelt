@@ -7,6 +7,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.LocalPasswordNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.PasswordValidationFailedException;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.UserAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.features.auth.dto.command.LoginUserCommand;
 import pl.sgorski.nethelt.webapi.features.auth.dto.command.RegisterUserCommand;
@@ -50,7 +52,7 @@ public class LocalAuthService {
   public void setLocalPassword(Long userId, String rawPassword) {
     var user = userService.getUser(userId);
     if (user.isLocal()) {
-      throw new IllegalStateException(
+      throw new LocalPasswordNotAllowedException(
           "User already has a password. If you want to change it, use change password then.");
     }
 
@@ -61,11 +63,11 @@ public class LocalAuthService {
   public void changePassword(Long userId, String oldPassword, String newPassword) {
     var user = userService.getUser(userId);
     if (!user.isLocal()) {
-      throw new IllegalStateException("User doesn't have local password yet.");
+      throw new LocalPasswordNotAllowedException("User doesn't have local password yet.");
     }
 
     if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-      throw new IllegalArgumentException("Invalid current password.");
+      throw new PasswordValidationFailedException("invalid current password");
     }
 
     setPasswordAndRevokeTokens(user, newPassword);
@@ -74,7 +76,7 @@ public class LocalAuthService {
   @Transactional
   public void resetPassword(User user, String newPassword) {
     if (!user.isLocal()) {
-      throw new IllegalStateException("User doesn't have local password yet.");
+      throw new LocalPasswordNotAllowedException("User doesn't have local password yet.");
     }
 
     setPasswordAndRevokeTokens(user, newPassword);

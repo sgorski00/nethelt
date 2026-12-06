@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileOperationNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.UserIdentityAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.notification.domain.NotificationPreferences;
 
@@ -80,7 +81,7 @@ public class User implements UserDetails {
   public void addIdentity(AuthProvider provider, String providerId) {
     var isProviderPresent = identities.stream().anyMatch(i -> i.getProvider().equals(provider));
     if (isProviderPresent) {
-      throw new IllegalStateException("User already has identity for provider: " + provider);
+      throw new UserIdentityAlreadyExistsException(provider);
     }
     var identity = new UserIdentity(this, provider, providerId);
     identities.add(identity);
