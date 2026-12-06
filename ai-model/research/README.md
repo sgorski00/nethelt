@@ -96,9 +96,28 @@ The approaches were compared, each with thresholds tuned for at most 1 false ala
 | suggested threshold: alarm when the ping is above a value computed from the device's history | 0.56 | 0.0 | 62% |
 | rule: alarm when the ping is X "usual spreads" above normal | 0.58 | 0.5 | 59% |
 | **Isolation Forest on the deviation from the device's norm** | **0.65** | **0.4** | **79%** |
+| the same, but one forest for all device types (thresholds still per type) | 0.65 | 0.4 | 78% |
 | the same + comparison with other devices of the same type in the network | 0.62 | 1.0 | 75% |
 
 The Isolation Forest on the deviation from the norm was chosen. Comparing with neighbouring devices did not help. There are few devices of one type in a network, and even devices of the same type differ. Also, when the whole network has a problem, the neighbours get worse together with the device.
+
+### Features
+
+The model gets two numbers per minute: `deviation` (how many usual spreads the ping is above the device's median) and `loss_excess` (packet loss above the device's usual loss). These are the average ping and packet loss, only measured against the device's own norm.
+
+Other statistics of a minute are not used. The standard deviation and the maximum mostly follow short spikes that hit many devices at once and say nothing about a problem. A slowly growing ping hardly changes the spread inside one minute, so the standard deviation would not notice it. The difference to the previous minute reacts to sudden jumps, but a degradation grows slowly. The Isolation Forest picks the feature of every split at random, so a feature that is mostly noise takes splits away from the useful ones.
+
+### One model or one per device type
+
+Taken together, one forest for all types scores the same as one per type (table above, F1 0.65). By device type it does not:
+
+| Type | F1 (per type / one for all) | Warned before failure | False alarms per day |
+|---|---|---|---|
+| network device | 0.69 / 0.69 | 87% / 88% | 0.5 / 0.4 |
+| LAN client | 0.58 / 0.53 | 70% / 63% | 0.5 / 0.3 |
+| WiFi client | 0.59 / 0.59 | 71% / 69% | 0.2 / 0.5 |
+
+Network devices are the majority, so they hide the rest in the total. With one forest LAN clients are found later and less often (worse in 7 of 8 test networks), and WiFi clients get more than twice as many false alarms. The norms put all devices on one scale, but the shape of normal traffic still differs by type, and one forest learns mostly the network devices. So there is one forest per device type.
 
 ### Sensitivity levels
 
@@ -139,8 +158,9 @@ From the `research` folder, after `poetry install` in `ai-model`:
 |---|---|---|
 | `poetry run python main.py --export` | creates `input/generated/training_windows.csv` and `labelled_windows.csv` to try the model by hand | about 1 min |
 | `poetry run python main.py --check ../output/scores.csv` | compares the result of `ai_model predict` with the labels | a few seconds |
-| `poetry run python main.py --compare` | compares the approaches | about 3 min |
+| `poetry run python main.py --compare` | compares the approaches | about 5 min |
 | `poetry run python main.py --tune` | tunes the production model, checks it on unseen networks and with new devices | about 5 min |
+| `poetry run python main.py --plot` | draws one added problem and the model's answer to `output/episode-example.png` (the figure in the thesis) | about 2 min |
 
 Options can be combined, e.g. `--export --compare --tune` builds the networks once and runs everything.
 
@@ -148,7 +168,7 @@ Results of `--compare` go to `output/methods/`:
 
 | File | Content |
 |---|---|
-| `methods.csv` | results of the approaches, one row per test network and draw |
+| `methods.csv` | results of the approaches, one row per test network, draw and device type (`ALL` = all together) |
 | `methods_settings.csv` | thresholds chosen for each approach |
 | `methods_by_kind.csv` | one row per added problem: whether it got an alarm and after how many minutes |
 
@@ -171,13 +191,14 @@ Read them in this order:
 | `networks.py` | builds the test networks out of the real pings, using `synthetic.py` |
 | `evaluation.py` | measures: false alarms per day, warned before failure, precision, recall... |
 | `tune_model.py` | tunes and checks the production model |
-| `compare_methods.py` | compares the production approach with three others |
+| `compare_methods.py` | compares the production approach with four others |
+| `plot_episode.py` | draws the example problem for the thesis |
 | `main.py` | the commands above |
 | `profiles.yaml` | parameters of the networks and the problems |
 
 ## Limitations
 
 - All networks are built from the same 10 hours of measurements. The WiFi client is one device.
-- On average every sensitivity stays within its false alarm budget on a new network, but the worst network gets about twice the budget with `MEDIUM` and `HIGH` (4.4 instead of 2.5 and 10.2 instead of 5).
+- On average every sensitivity stays within its false alarm budget on a new network, but the worst network gets about twice the budget with `MEDIUM` and `HIGH` (4.4 instead of 2.5 and 10.2 instead of 5). The worst networks are `WIFI_UNSTABLE`, `LAN_BUSY` and `INTERNET_SLOW`, all with a normal loss of 1 packet per 5 minutes; networks with rare loss stay at 0.4 or less with `MEDIUM`.
 - Everything was checked with a ping every 6 seconds.
 - The day of learning is an assumption; the data covers about 5 hours per device.

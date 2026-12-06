@@ -5,8 +5,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from sklearn.ensemble import IsolationForest
+
 import evaluation
 from ai_model.features import device_norms, is_outage
+from ai_model.model import N_ESTIMATORS, RANDOM_STATE
 from tune_model import DEVICE_TYPES, FastForest, alarms_with_rules, pick, try_settings, with_norm_features
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "output" / "methods"
@@ -19,12 +22,33 @@ METHODS = {
     # ping more than X spreads above the device's median, no AI
     "deviation_rule": [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15],
     "forest_own": QUANTILES,
+    # the same, but one forest for all device types
+    "forest_one_for_all_types": QUANTILES,
     # + deviation compared to other devices of the same type
     "forest_own_and_peers": QUANTILES,
 }
-FOREST_FEATURES = {
-    "forest_own": ["deviation", "loss_excess"],
-    "forest_own_and_peers": ["deviation", "deviation_from_peers", "loss_excess"],
+
+
+class OneForestForAllTypes(FastForest):
+    """Only the threshold quantile is still chosen per device type."""
+
+    def fit(self, train_windows: pd.DataFrame) -> "OneForestForAllTypes":
+        X = train_windows[~is_outage(train_windows)][self.features].to_numpy()
+        self.model = IsolationForest(n_estimators=N_ESTIMATORS, random_state=RANDOM_STATE).fit(X)
+        self.all_training_scores = -self.model.score_samples(X)
+        return self
+
+    def scores(self, windows: pd.DataFrame) -> np.ndarray:
+        return -self.model.score_samples(windows[self.features].to_numpy())
+
+    def threshold(self, device_type: str, quantile: float) -> float:
+        return float(np.quantile(self.all_training_scores, quantile))
+
+
+FORESTS = {
+    "forest_own": (FastForest, ["deviation", "loss_excess"]),
+    "forest_one_for_all_types": (OneForestForAllTypes, ["deviation", "loss_excess"]),
+    "forest_own_and_peers": (FastForest, ["deviation", "deviation_from_peers", "loss_excess"]),
 }
 
 
@@ -75,7 +99,7 @@ def compare(networks: dict) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     for tested_name, tested in networks.items():
         others = [n for name, n in networks.items() if name != tested_name]
         train_windows = pd.concat([with_all_features(n.train, norms, p99) for n in others], ignore_index=True)
-        forests = {method: FastForest(features).fit(train_windows) for method, features in FOREST_FEATURES.items()}
+        forests = {method: forest(features).fit(train_windows) for method, (forest, features) in FORESTS.items()}
         validation = [prepared(n.scenarios[s][0], norms, p99, forests) for n in others for s in evaluation.VALIDATION_SEEDS]
         tests = {seed: prepared(tested.scenarios[seed][0], norms, p99, forests) for seed in evaluation.TEST_SEEDS}
 
@@ -99,8 +123,12 @@ def compare(networks: dict) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                     part = windows[of_type].reset_index(drop=True)
                     flags = suspicious_ping(method, part, setting["parameter"], device_type, forests)
                     alarms[of_type] = alarms_with_rules(part, flags, int(setting["minutes_in_a_row"]))
-                results.append({"tested_network": tested_name, "method": method, "seed": seed,
-                                **evaluation.evaluate(windows, episodes, alarms)})
+                for device_type in ["ALL", *DEVICE_TYPES]:
+                    part = np.ones(len(windows), bool) if device_type == "ALL" else (windows["device_type"] == device_type).to_numpy()
+                    part_windows = windows[part].reset_index(drop=True)
+                    part_episodes = episodes[episodes["device_id"].isin(part_windows["device_id"])]
+                    results.append({"tested_network": tested_name, "method": method, "seed": seed, "device_type": device_type,
+                                    **evaluation.evaluate(part_windows, part_episodes, alarms[part])})
                 by_kind.append(evaluation.detection_by_kind(windows, episodes, alarms).assign(tested_network=tested_name, method=method))
     return pd.DataFrame(results), pd.concat(by_kind, ignore_index=True), pd.DataFrame(chosen_settings)
 

@@ -3,45 +3,48 @@
 
 \section{Założenia}
 
-Jednym z kluczowych elementów systemu jest model sztucznej inteligencji, którego zadaniem jest wykrywanie anomalii w jakości połączenia sieciowego. Szczególnie istotne jest to, aby model reagował już na etapie narastającej degradacji, a więc zanim urządzenie całkowicie przestanie odpowiadać. Administrator otrzymuje wtedy czas na reakcję, zanim problem zauważą użytkownicy.
+Jednym z kluczowych elementów systemu jest model sztucznej inteligencji, który wykrywa problemy z jakością połączenia sieciowego. Model powinien reagować już wtedy, gdy połączenie dopiero zaczyna się pogarszać, a nie dopiero wtedy, gdy urządzenie całkiem przestanie odpowiadać. Administrator ma wtedy czas, żeby zareagować, zanim problem zauważą użytkownicy.
 
-Model analizuje wyniki zadań monitorujących typu \texttt{PING}. Polecenie ping wysyła do urządzenia krótki pakiet i mierzy, po jakim czasie wraca odpowiedź. Czas ten nazywany jest czasem odpowiedzi lub czasem podróży w obie strony (ang. \emph{round-trip time}, RTT) i wyrażany jest w milisekundach. Jeżeli odpowiedź nie wróci w wyznaczonym czasie, pakiet uznaje się za utracony.
+Model analizuje wyniki zadań monitorujących typu \texttt{PING}. Polecenie ping wysyła do urządzenia krótki pakiet i mierzy, po jakim czasie wraca odpowiedź. Ten czas nazywa się czasem odpowiedzi lub czasem podróży w obie strony (ang. \emph{round-trip time}, RTT) i podaje się go w milisekundach. Jeżeli odpowiedź nie wróci w wyznaczonym czasie, pakiet uznaje się za utracony.
 
-Pojedyncze pomiary nie są przekazywane do modelu bezpośrednio. Najpierw grupuje się je w jednominutowe okna czasowe, a dopiero statystyki opisujące każde okno trafiają na wejście modelu. Agregacja ogranicza wpływ pojedynczych, przypadkowych odchyleń i pozwala podjąć decyzję niedługo po zakończeniu każdej minuty pomiarów.
+Pojedyncze pomiary nie trafiają do modelu bezpośrednio. Najpierw grupuje się je w jednominutowe okna, a model dostaje statystyki opisujące każde okno. Dzięki temu pojedyncze, przypadkowe odchylenia mają mniejsze znaczenie, a decyzję można podjąć zaraz po zakończeniu każdej minuty pomiarów.
 
-Model wykorzystuje algorytm \texttt{Isolation Forest}~\cite{3}. Przyjęto podejście uczenia nienadzorowanego, czyli takiego, w którym model nie otrzymuje przykładów oznaczonych jako „poprawne” i „błędne”. Model uczy się wyłącznie na danych z normalnej pracy sieci, a za anomalie uznaje obserwacje, które od tego obrazu wyraźnie odbiegają. Takie podejście jest naturalne w monitorowaniu sieci, ponieważ dane z normalnej pracy są łatwo dostępne, natomiast przykładów awarii jest niewiele i każda z nich przebiega nieco inaczej.
+Model korzysta z algorytmu \texttt{Isolation Forest}~\cite{3} i uczy się bez nadzoru. Nie dostaje przykładów oznaczonych jako „poprawne” i „błędne”, tylko dane z normalnej pracy sieci, a za anomalie uznaje to, co od nich wyraźnie odbiega. W monitorowaniu sieci to naturalny wybór: danych z normalnej pracy jest dużo, a awarii mało i każda przebiega trochę inaczej.
 
-O wyborze algorytmu \texttt{Isolation Forest} zdecydowały następujące cechy:
+O wyborze algorytmu \texttt{Isolation Forest} zdecydowało to, że:
 \begin{itemize}
 	\item działa bez oznaczonych przykładów anomalii,
-	\item dobrze radzi sobie z dużą zmiennością sygnału, typową dla pomiarów czasu odpowiedzi,
-	\item jest szybki zarówno w trenowaniu, jak i w predykcji, a wytrenowany model zajmuje niewiele miejsca,
-	\item zwraca wynik liczbowy, który daje się przedstawić w zrozumiałej skali od 0 do 1.
+	\item dobrze znosi dużą zmienność sygnału, typową dla pomiarów czasu odpowiedzi,
+	\item szybko się uczy i szybko liczy wynik, a wytrenowany model zajmuje mało miejsca,
+	\item zwraca wynik liczbowy, który można pokazać w zrozumiałej skali od 0 do 1.
 \end{itemize}
 
-Urządzenia w sieci różnią się charakterystyką połączenia. Czas odpowiedzi przełącznika wynosi zwykle ułamek milisekundy, a laptopa podłączonego przez WiFi -- kilka milisekund z częstymi skokami do kilkudziesięciu. Z tego powodu rozważono dwa warianty: jeden model wspólny dla wszystkich urządzeń oraz osobny model dla każdego typu urządzenia. Typy urządzeń odpowiadają tym, które użytkownik wybiera w aplikacji: \emph{urządzenie sieciowe} (\texttt{NETWORK\_DEVICE}), \emph{klient LAN} (\texttt{LAN\_CLIENT}) oraz \emph{klient WiFi} (\texttt{WIFI\_CLIENT}).
+Najważniejszym wymaganiem okazało się to, żeby jeden wytrenowany model działał w każdej sieci, bez osobnego trenowania u każdego użytkownika. Sieci bardzo się od siebie różnią: w jednej 5~ms to już problem, a w innej 80~ms to zupełnie normalny wynik. Dlatego model nie patrzy na same milisekundy, tylko porównuje każde urządzenie z jego własnym, zwykłym zachowaniem.
+
+Urządzenia różnią się też między sobą. Czas odpowiedzi przełącznika to zwykle ułamek milisekundy, a laptop podłączony przez WiFi odpowiada w kilka milisekund i często skacze do kilkudziesięciu. Model rozróżnia więc trzy typy urządzeń, takie same, jakie użytkownik wybiera w aplikacji: \emph{urządzenie sieciowe} (\texttt{NETWORK\_DEVICE}), \emph{klient LAN} (\texttt{LAN\_CLIENT}) oraz \emph{klient WiFi} (\texttt{WIFI\_CLIENT}).
 
 \section{Użyte narzędzia}
 
-Model został zaimplementowany w języku Python (wersja 3.12). Wykorzystano następujące biblioteki:
+Model napisano w języku Python (wersja 3.12) z użyciem bibliotek:
 \begin{itemize}
 	\item \textbf{pandas} -- wczytywanie, przetwarzanie i agregacja pomiarów,
-	\item \textbf{scikit-learn} -- implementacja algorytmu \texttt{Isolation Forest} oraz standaryzacja cech,
+	\item \textbf{scikit-learn} -- algorytm \texttt{Isolation Forest},
+	\item \textbf{SciPy} -- rozkład dwumianowy, używany w regule nietypowej utraty pakietów,
 	\item \textbf{joblib} -- zapis i odczyt wytrenowanego modelu,
 	\item \textbf{Matplotlib} -- wykres zamieszczony w tym rozdziale,
-	\item \textbf{openpyxl} i \textbf{PyYAML} -- odczyt danych rzeczywistych zapisanych w plikach Excel oraz konfiguracji generatora danych,
+	\item \textbf{openpyxl} i \textbf{PyYAML} -- odczyt danych rzeczywistych z plików Excel i opisu sieci testowych,
 	\item \textbf{pytest} -- testy jednostkowe.
 \end{itemize}
 
-Zależności projektu są zarządzane narzędziem Poetry. Biblioteki potrzebne wyłącznie do badań należą do osobnej grupy deweloperskiej, dzięki czemu wersja produkcyjna modelu korzysta jedynie z bibliotek pandas, scikit-learn i joblib.
+Zależnościami zarządza narzędzie Poetry. Biblioteki potrzebne tylko do badań należą do osobnej grupy deweloperskiej, więc wersja produkcyjna modelu potrzebuje jedynie bibliotek pandas, scikit-learn, SciPy i joblib.
 
 \section{Dane}
 
 \subsection{Dane rzeczywiste}
 
-Dane rzeczywiste zebrano w działającej sieci komputerowej, składającej się z dwóch podsieci i około 300 urządzeń. Pomiary wykonywano co 6 sekund przez około 10,5 godziny, od godziny 22:28 do 8:53 następnego dnia. Wyjątkiem jest urządzenie IoT, które mierzono krócej, przez nieco ponad 3 godziny. Łącznie zebrano blisko 40 tysięcy pomiarów z siedmiu urządzeń. Przyporządkowanie urządzeń do typów oraz podstawowe statystyki przedstawiono w tabeli~\ref{tab:real-data}.
+Dane rzeczywiste zebrano w działającej sieci komputerowej, złożonej z dwóch podsieci i około 300 urządzeń. Pomiary wykonywano co 6 sekund przez około 10,5 godziny, od 22:28 do 8:53 następnego dnia. Urządzenie IoT mierzono krócej, przez nieco ponad 3 godziny. Łącznie zebrano prawie 40 tysięcy pomiarów z siedmiu urządzeń. Przypisanie urządzeń do typów i podstawowe statystyki pokazuje tabela~\ref{tab:real-data}.
 
-W tabeli podano medianę i 99. percentyl czasu odpowiedzi. Mediana to wartość środkowa: połowa pomiarów jest od niej krótsza, a połowa dłuższa, więc dobrze opisuje typowy czas odpowiedzi urządzenia. Percentyl rzędu $p$ to wartość, poniżej której leży $p$ procent pomiarów. 99. percentyl pokazuje więc, jak długie są najdłuższe odpowiedzi, z pominięciem jednego procenta przypadków skrajnych. Ta sama wielkość bywa nazywana kwantylem -- kwantyl rzędu 0,99 oznacza to samo co 99. percentyl.
+W tabeli podano medianę i 99. percentyl czasu odpowiedzi. Mediana to wartość środkowa: połowa pomiarów jest od niej krótsza, a połowa dłuższa, więc dobrze opisuje typowy czas odpowiedzi urządzenia. Percentyl rzędu $p$ to wartość, poniżej której leży $p$ procent pomiarów. 99. percentyl pokazuje więc, jak długie są najdłuższe odpowiedzi, jeśli pominąć jeden procent przypadków skrajnych. Tę samą wielkość nazywa się też kwantylem -- kwantyl rzędu 0,99 to to samo co 99. percentyl.
 
 \begin{table}[H]
 	\centering
@@ -66,40 +69,36 @@ W tabeli podano medianę i 99. percentyl czasu odpowiedzi. Mediana to wartość 
 	\small Źródło: opracowanie własne.
 \end{table}
 
-Analiza danych rzeczywistych przyniosła trzy obserwacje, które wpłynęły na dalszy przebieg prac.
+Z danych rzeczywistych wynikają trzy obserwacje, które wpłynęły na dalsze prace.
 
-Po pierwsze, w danych praktycznie nie występuje utrata pakietów. Na blisko 40 tysięcy pomiarów zarejestrowano tylko jedno przekroczenie czasu oczekiwania. Dane rzeczywiste nie zawierają więc ani awarii, ani okresów degradacji, które można by wykorzystać do oceny modelu.
+Po pierwsze, w danych prawie nie ma utraty pakietów. Na blisko 40 tysięcy pomiarów tylko raz przekroczono czas oczekiwania. Nie ma więc w nich ani awarii, ani okresów degradacji, na których dałoby się sprawdzić model.
 
-Po drugie, krótkie skoki czasu odpowiedzi do kilku lub kilkunastu milisekund pojawiają się często i w wielu przypadkach jednocześnie na wszystkich urządzeniach sieciowych. Współczynnik korelacji czasu odpowiedzi routera i punktu dostępowego wyniósł 0,83, co oznacza, że czasy te rosną i maleją niemal razem. Takie jednoczesne skoki wskazują, że ich źródłem jest raczej komputer wykonujący pomiary lub wspólny fragment sieci niż samo badane urządzenie. Z punktu widzenia modelu są one zjawiskiem normalnym, którego nie należy zgłaszać jako anomalii.
+Po drugie, krótkie skoki czasu odpowiedzi do kilku lub kilkunastu milisekund zdarzają się często i nierzadko na wszystkich urządzeniach sieciowych naraz. Współczynnik korelacji czasu odpowiedzi routera i punktu dostępowego wyniósł 0,83, czyli oba czasy rosną i maleją prawie razem. Źródłem takich skoków jest raczej komputer wykonujący pomiary albo wspólny fragment sieci niż samo badane urządzenie. Dla modelu to normalne zjawisko, którego nie należy zgłaszać.
 
-Po trzecie, po godzinie 7:00 czas odpowiedzi części urządzeń (przełącznika i serwera) wyraźnie wzrasta i staje się mniej stabilny. Jest to efekt rozpoczęcia dnia pracy i rosnącego ruchu w sieci. Dane obejmują więc dwa różne okresy: spokojną noc i poranek o większym obciążeniu.
+Po trzecie, po godzinie 7:00 czas odpowiedzi części urządzeń (przełącznika i serwera) wyraźnie rośnie i staje się mniej stabilny. To początek dnia pracy i większy ruch w sieci. Dane obejmują więc dwa różne okresy: spokojną noc i bardziej obciążony poranek.
 
-\subsection{Dane syntetyczne}
-\label{subsec:synthetic-data}
+\subsection{Sieci testowe}
+\label{subsec:test-networks}
 
-Ponieważ dane rzeczywiste nie zawierają awarii, przygotowano dane półsyntetyczne. Zamiast generować cały ruch od podstaw, do rzeczywistych pomiarów dodano sztucznie wywołane zakłócenia, nazywane dalej epizodami. Dzięki temu tło, na którym model musi rozpoznać problem, pozostało prawdziwe -- razem z naturalnymi skokami czasu odpowiedzi i porannym wzrostem ruchu -- a każdy pomiar otrzymał etykietę \emph{normalny}, \emph{degradacja} lub \emph{awaria}.
-
-Każdy epizod rozpoczyna się degradacją trwającą od 10 do 30 minut. W tym czasie jej nasilenie rośnie liniowo od zera do wartości maksymalnej. Zaprojektowano trzy rodzaje degradacji:
-\begin{itemize}
-	\item \textbf{opóźnienie} -- rośnie czas odpowiedzi i jego zmienność, pakiety nie są tracone,
-	\item \textbf{utrata pakietów} -- czas odpowiedzi się nie zmienia, ale coraz więcej pakietów ginie (na końcu degradacji od 10 do 30\%),
-	\item \textbf{mieszana} -- jednocześnie rośnie opóźnienie i utrata pakietów (na końcu od 5 do 20\%).
-\end{itemize}
-
-Z prawdopodobieństwem 60\% degradacja przechodzi w awarię trwającą od 3 do 10 minut. W czasie awarii ginie od 50 do 100\% pakietów, a te, które docierają, mają wyraźnie wydłużony czas odpowiedzi. Pozostałe epizody kończą się samoistnie, bez awarii. Wielkość opóźnienia dobrano osobno dla każdego typu urządzenia, ponieważ np. wzrost czasu odpowiedzi o 5~ms jest poważnym problemem dla przełącznika, ale mieści się w normie dla laptopa korzystającego z WiFi. Przyjęte zakresy przedstawiono w tabeli~\ref{tab:synthetic-params}.
+Dane rzeczywiste pochodzą z jednej sieci, a model ma działać w każdej. Żeby to sprawdzić, z rzeczywistych pomiarów zbudowano osiem sieci testowych o różnej charakterystyce (tabela~\ref{tab:test-networks}). Dla każdej sieci losowano typowy czas odpowiedzi i jego wahania z podanych zakresów, a następnie przesuwano i rozciągano pomiary wszystkich urządzeń w ten sam sposób. Różnice między typami urządzeń zostają więc takie jak w prawdziwej sieci: laptop na WiFi jest zawsze wolniejszy i mniej stabilny niż przełącznik. Prawdziwe pozostają też nocne i poranne wahania oraz wspólne skoki opisane wyżej.
 
 \begin{table}[H]
 	\centering
-	\caption{Dodatkowe opóźnienie na końcu degradacji w zależności od typu urządzenia}
-	\label{tab:synthetic-params}
+	\caption{Sieci testowe}
+	\label{tab:test-networks}
 	\vspace{10pt}
-	\begin{tabular}{lcc}
+	\begin{tabular}{lccc}
 		\toprule
-		Typ urządzenia & Dodatkowe opóźnienie [ms] & Dodatkowa zmienność [ms] \\
+		Sieć & Typowy czas odpowiedzi [ms] & Wahania [ms] & Zwykła utrata pakietów \\
 		\midrule
-		urządzenie sieciowe & 2--10 & 1--4 \\
-		klient LAN & 3--15 & 1--5 \\
-		klient WiFi & 10--40 & 5--15 \\
+		\texttt{LAN\_STABLE} & 2--5 & 1--2 & 1 pakiet na dobę \\
+		\texttt{LAN\_BUSY} & 5--10 & 2--4 & 1 na 5 minut \\
+		\texttt{WIFI\_STABLE} & 10--20 & 3--7 & 1 na godzinę \\
+		\texttt{WIFI\_UNSTABLE} & 20--40 & 8--15 & 1 na 5 minut \\
+		\texttt{INTERNET\_GOOD} & 15--30 & 3--8 & 1 na dobę \\
+		\texttt{INTERNET\_AVERAGE} & 40--70 & 8--15 & 1 na godzinę \\
+		\texttt{INTERNET\_SLOW} & 70--120 & 15--30 & 1 na 5 minut \\
+		\texttt{MOBILE} & 30--90 & 10--35 & 1 na 10 minut \\
 		\bottomrule
 	\end{tabular}
 	\vspace{10pt}
@@ -107,9 +106,40 @@ Z prawdopodobieństwem 60\% degradacja przechodzi w awarię trwającą od 3 do 1
 	\small Źródło: opracowanie własne.
 \end{table}
 
-Do całego ruchu, również normalnego, dodano losową utratę pakietów na poziomie 1\%. W rzeczywistych sieciach pojedyncze pakiety giną od czasu do czasu, a w zebranych danych takie zdarzenia praktycznie nie wystąpiły. Bez tego zabiegu cecha opisująca utratę pakietów miałaby w danych treningowych stale wartość zero. Algorytm \texttt{Isolation Forest} nie potrafi podzielić danych według cechy, która się nie zmienia, więc model byłby całkowicie ślepy na utratę pakietów. Wpływ tej decyzji sprawdzono eksperymentalnie (tabela~\ref{tab:data-variants}).
+Do każdej sieci dodano też losową utratę pojedynczych pakietów na poziomie podanym w tabeli. W prawdziwych sieciach pakiety giną od czasu do czasu, a w zebranych danych prawie się to nie zdarzyło. Bez tego model nauczyłby się, że utrata pakietów zawsze wynosi zero, i każdy zgubiony pakiet byłby dla niego alarmem.
 
-Przykładowy epizod przedstawiono na rysunku~\ref{fig:episode-example}. Górny wykres pokazuje średni czas odpowiedzi przełącznika w kolejnych minutach, środkowy -- odsetek utraconych pakietów, a dolny -- wynik anomalii obliczony przez model wraz z progiem i momentami zgłoszenia alarmu. Widać, że czas odpowiedzi rośnie stopniowo przez niemal 30 minut, w trakcie degradacji giną pojedyncze pakiety, a w czasie awarii większość z nich. Model zgłosił pierwszy alarm po około 6 minutach od początku degradacji, czyli ponad 20 minut przed awarią. Na wykresie widać też działanie reguły potwierdzania alarmu, opisanej w dalszej części rozdziału: o godzinie 3:31, jeszcze przed degradacją, wynik pojedynczego okna przekroczył próg, ale ponieważ w kolejnej minucie spadł, alarm nie został zgłoszony.
+\subsection{Dodane problemy}
+\label{subsec:synthetic-data}
+
+Ponieważ dane rzeczywiste nie zawierają awarii, do pomiarów dodano sztucznie wywołane problemy, nazywane dalej epizodami. Ruch w tle pozostał prawdziwy, a każdy pomiar dostał etykietę \emph{normalny}, \emph{degradacja} albo \emph{awaria}. Rodzaje epizodów pokazuje tabela~\ref{tab:episode-kinds}.
+
+\begin{table}[H]
+	\centering
+	\caption{Rodzaje dodanych problemów}
+	\label{tab:episode-kinds}
+	\vspace{10pt}
+	\begin{tabular}{lp{10cm}}
+		\toprule
+		Rodzaj & Przebieg \\
+		\midrule
+		opóźnienie & czas odpowiedzi rośnie stopniowo przez 10--30 minut \\
+		utrata pakietów & ginie coraz więcej pakietów, na końcu 10--40\% \\
+		mieszana & jednocześnie rośnie czas odpowiedzi i utrata pakietów \\
+		nagłe opóźnienie & czas odpowiedzi od razu skacze w górę na 5--15 minut \\
+		nagła utrata & od razu ginie 15--30\% pakietów, przez 5--15 minut \\
+		przerwa & urządzenie przestaje odpowiadać na 1--5 minut \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Wielkość problemu zależy od urządzenia. Dodatkowe opóźnienie wynosi od 2 do 4 typowych czasów odpowiedzi danego urządzenia, więc w szybkiej sieci jest to kilka milisekund, a w wolnej kilkaset. Gdyby wszędzie dodawać tyle samo milisekund, w szybkich sieciach problemy byłyby oczywiste, a w wolnych niewidoczne.
+
+Połowa epizodów (poza przerwami) kończy się awarią trwającą od 3 do 10 minut, w czasie której ginie od 50 do 100\% pakietów. Osobno sprawdzono też sytuację, w której zwalnia cała sieć naraz, na przykład z powodu przeciążonego łącza: wszystkie urządzenia przez 20 minut odpowiadają mniej więcej trzy razy wolniej niż zwykle.
+
+Przykładowy epizod pokazuje rysunek~\ref{fig:episode-example}. Górny wykres to średni czas odpowiedzi routera w kolejnych minutach, środkowy -- odsetek utraconych pakietów, a dolny -- wynik anomalii obliczony przez model, razem z progiem i minutami, w których zgłoszono alarm. Czas odpowiedzi rośnie przez 13 minut, w tym czasie giną pojedyncze pakiety, a w czasie awarii większość z nich. Model zgłosił alarm dwie minuty przed awarią. Widać też regułę potwierdzania alarmu, opisaną dalej: o 3:35 i 3:36 wynik przekroczył próg, ale w następnej minucie spadł, więc alarmu nie było.
 
 \begin{figure}[H]
 	\centering
@@ -120,73 +150,64 @@ Przykładowy epizod przedstawiono na rysunku~\ref{fig:episode-example}. Górny w
 
 \subsection{Podział danych}
 
-Dane podzielono na trzy zbiory, z których każdy pełni inną rolę:
-\begin{itemize}
-	\item \textbf{zbiór treningowy} -- dane, na których model się uczy; zawiera wyłącznie ruch normalny,
-	\item \textbf{zbiór walidacyjny} -- dane z dodanymi epizodami, na których porównywano warianty modelu i dobierano jego parametry,
-	\item \textbf{zbiór testowy} -- dane z dodanymi epizodami, wykorzystane tylko raz, do końcowej oceny wybranego modelu.
-\end{itemize}
+Dane każdego urządzenia podzielono na naprzemienne bloki godzinne. Bloki parzyste, bez żadnych zmian, służą do trenowania modelu i do wyznaczania normy urządzenia. Do bloków nieparzystych dodawano epizody. Podział na bloki zamiast prostego podziału na „wcześniej” i „później” wynika z trzeciej obserwacji: przy podziale chronologicznym model uczyłby się na spokojnej nocy, a oceniany byłby na obciążonym poranku.
 
-Rozdzielenie zbioru walidacyjnego i testowego jest istotne. Jeżeli parametry dobiera się, sprawdzając wyniki na tych samych danych, na których model jest potem oceniany, wynik końcowy wychodzi zawyżony -- model zostaje nieświadomie dopasowany do konkretnych przykładów. Zbiór testowy, którego nie użyto przy żadnej decyzji, pokazuje jakość modelu na danych, których wcześniej nie widział.
+Najważniejsze jest jednak to, że model zawsze oceniano w sieci, której wcześniej nie widział:
+\begin{enumerate}
+	\item jedna z ośmiu sieci staje się siecią testową,
+	\item model jest trenowany, a jego progi dobierane, na pozostałych siedmiu sieciach,
+	\item wynik mierzy się na sieci testowej,
+	\item całość powtarza się dla każdej sieci, a wyniki uśrednia.
+\end{enumerate}
 
-Dane każdego urządzenia podzielono na naprzemienne bloki godzinne. Bloki parzyste trafiły do zbioru treningowego, a do nieparzystych dodawano epizody anomalii. Podział na bloki zamiast prostego podziału chronologicznego wynika z trzeciej z opisanych obserwacji. Przy podziale chronologicznym model uczyłby się na spokojnych godzinach nocnych, a oceniany byłby na porannym, bardziej obciążonym ruchu. Mierzyłoby to głównie skutki braku danych z godzin porannych w zbiorze treningowym, a nie jakość samego modelu. Podział chronologiczny potraktowano dlatego jako osobny test, omówiony w sekcji~\ref{sec:limitations}.
-
-Epizody anomalii dodawano w dziesięciu niezależnych losowaniach. Każde losowanie korzysta ze stałego ziarna generatora liczb losowych, czyli liczby, od której zależy przebieg losowania. To samo ziarno daje zawsze te same epizody, dzięki czemu wyniki można odtworzyć. Pięć losowań utworzyło zbiór walidacyjny, a pięć pozostałych zbiór testowy. Wszystkie wyniki podawane w dalszej części rozdziału są średnimi z pięciu losowań.
-
-\section{Przygotowanie cech}
-
-Cechą nazywa się pojedynczą wartość liczbową opisującą obserwację, na podstawie której model podejmuje decyzję. W tym przypadku obserwacją jest jednominutowe okno pomiarów jednego urządzenia. Przy pomiarze co 6 sekund jedno okno zawiera 10 pomiarów. Dla każdego okna obliczono pięć cech:
-\begin{itemize}
-	\item \textbf{ping\_avg\_1m} -- średni czas odpowiedzi w oknie. Opisuje, jak szybko urządzenie odpowiadało w danej minucie. Rośnie, gdy połączenie staje się wolniejsze, np. z powodu przeciążenia łącza.
-	\item \textbf{ping\_std\_1m} -- odchylenie standardowe czasu odpowiedzi w oknie. Mówi, jak bardzo poszczególne pomiary różniły się od siebie. Niska wartość oznacza równe, stabilne odpowiedzi, a wysoka -- odpowiedzi raz szybkie, raz wolne.
-	\item \textbf{ping\_max\_1m} -- najdłuższy czas odpowiedzi w oknie, czyli najgorszy pomiar w danej minucie.
-	\item \textbf{packet\_loss\_1m} -- odsetek utraconych pakietów, od 0 (wszystkie pakiety wróciły) do 1 (żaden nie wrócił).
-	\item \textbf{ping\_diff\_1m} -- różnica średniego czasu odpowiedzi względem poprzedniej minuty. Pokazuje, czy połączenie gwałtownie zwolniło lub przyspieszyło.
-\end{itemize}
-
-Statystyki czasu odpowiedzi liczone są wyłącznie z pomiarów zakończonych sukcesem. Jeśli w oknie odpowiedziały mniej niż trzy pakiety, statystyki te nie są wiarygodne, dlatego okno nie jest przekazywane do modelu, tylko od razu otrzymuje najwyższy możliwy wynik anomalii. Przy dziesięciu pomiarach w oknie oznacza to utratę co najmniej 80\% pakietów, a taka sytuacja jest awarią niezależnie od tego, jak zachowywały się pozostałe pakiety. Różnica względem poprzedniego okna jest liczona tylko wtedy, gdy poprzednie okno bezpośrednio sąsiaduje z bieżącym. Po przerwie w pomiarach przyjmuje ona wartość zero.
-
-Fragment implementacji agregacji przedstawiono na listingu~\ref{lst:aggregation}.
-
-\begin{lstlisting}[style=pythonstyle, caption={Agregacja pomiarów do okien jednominutowych}, label={lst:aggregation}]
-	df["window_start"] = df["timestamp"].dt.floor("1min")
-	df["rtt"] = df["ping_ms"].where(df["success"] == 1)
-
-	windows = df.groupby(["device_id", "window_start"]).agg(
-		device_type=("device_type", "first"),
-		n_pings=("success", "size"),
-		n_successful=("success", "sum"),
-		ping_avg_1m=("rtt", "mean"),
-		ping_std_1m=("rtt", "std"),
-		ping_max_1m=("rtt", "max"),
-	).reset_index()
-
-	windows["packet_loss_1m"] = 1 - windows["n_successful"] / windows["n_pings"]
-\end{lstlisting}
+Epizody dodawano w dziesięciu losowaniach o stałych ziarnach generatora liczb losowych, dzięki czemu każdy wynik można odtworzyć. Pięć losowań służy do dobierania progów, a pięć pozostałych tylko do oceny. Progi nie są więc dopasowane do danych, na których się je ocenia.
 
 \section{Budowa modelu}
+\label{sec:final-model}
 
-\subsection{Standaryzacja cech}
+Model nie pyta „ile milisekund odpowiada urządzenie”, tylko „o ile gorzej niż zwykle odpowiada to urządzenie”. Dzięki temu ten sam wytrenowany model działa w sieci, w której normą są 3~ms, i w takiej, w której normą jest 100~ms.
 
-Cechy mają różne jednostki i zakresy wartości: czas odpowiedzi wyrażony jest w milisekundach, a utrata pakietów jest ułamkiem od 0 do 1. Przed przekazaniem do modelu każda cecha jest więc standaryzowana według wzoru
+\subsection{Norma urządzenia}
+
+Z wcześniejszych okien każdego urządzenia wyznacza się jego normę:
+\begin{itemize}
+	\item \textbf{mediana} -- typowy średni czas odpowiedzi urządzenia,
+	\item \textbf{rozrzut} -- jak bardzo czas odpowiedzi zwykle się waha,
+	\item \textbf{zwykła utrata pakietów} -- jaka część pakietów zwykle ginie, nie mniej niż 0,5\%,
+	\item \textbf{długość historii} -- z ilu minut wyznaczono normę.
+\end{itemize}
+
+Rozrzut liczy się jako medianę odchyleń bezwzględnych od mediany (ang. \emph{median absolute deviation}, MAD), pomnożoną przez 1,4826. Przy rozkładzie normalnym tak przeliczona wartość jest równa odchyleniu standardowemu, ale w odróżnieniu od niego prawie nie zależy od rzadkich, dużych skoków. Rozrzut nie może być mniejszy niż 5\% mediany, bo przy bardzo stabilnym urządzeniu nawet nieznaczna zmiana wyglądałaby na ogromne odchylenie.
+
+Minuty, w których urządzenie nie odpowiadało, nie są brane pod uwagę. Inaczej dni, w których urządzenie było wyłączone, sprawiłyby, że duża utrata pakietów wyglądałaby na normalną.
+
+\subsection{Cechy}
+
+Model dostaje dwie cechy: średni czas odpowiedzi i utratę pakietów, obie wyrażone względem normy urządzenia:
 \begin{equation}
-	z = \frac{x - \mu}{\sigma},
+	\mathit{deviation} = \max\left(0, \frac{\mathit{ping\_avg\_1m} - \mathit{mediana}}{\mathit{rozrzut}}\right), \qquad
+	\mathit{loss\_excess} = \mathit{packet\_loss\_1m} - \mathit{zwykła\ utrata}.
 \end{equation}
-gdzie $x$ jest wartością cechy, a $\mu$ i $\sigma$ jej średnią i odchyleniem standardowym w zbiorze treningowym. Po standaryzacji każda cecha ma średnią 0 i odchylenie standardowe 1, a wartość $z$ mówi, o ile odchyleń standardowych obserwacja odbiega od średniej. W implementacji wykorzystano klasę \texttt{StandardScaler} z biblioteki scikit-learn.
+
+Cecha \texttt{deviation} mówi, o ile zwykłych rozrzutów czas odpowiedzi jest wyższy od typowego. Odpowiedzi szybsze niż zwykle nie są problemem, dlatego wartości ujemne zamienia się na zero. Cecha \texttt{loss\_excess} mówi, o ile więcej pakietów ginie niż zwykle. Obie są bez jednostek, więc nie trzeba ich dodatkowo standaryzować, a wzrost z 2 do 6~ms w szybkiej sieci i ze 100 do 300~ms w wolnej dają podobne wartości.
+
+Z pomiarów w oknie można policzyć więcej statystyk, na przykład odchylenie standardowe, największy czas odpowiedzi albo zmianę względem poprzedniej minuty. Model z nich nie korzysta. Odchylenie standardowe i wartość maksymalna reagują przede wszystkim na krótkie skoki, które w danych rzeczywistych dotyczą wielu urządzeń naraz i nie świadczą o problemie. Gdy czas odpowiedzi rośnie powoli, pomiary w obrębie jednej minuty różnią się między sobą tak samo jak wcześniej, więc odchylenie standardowe prawie się nie zmienia, choć średnia wyraźnie rośnie. Zmiana względem poprzedniej minuty dobrze widzi nagłe skoki, ale degradacja narasta stopniowo. Ponadto \texttt{Isolation Forest} wybiera cechę do podziału losowo, więc każda cecha, która w normalnym ruchu jest głównie szumem, zabiera podziały cechom naprawdę przydatnym.
 
 \subsection{Las izolacyjny}
 
-Algorytm \texttt{Isolation Forest} (las izolacyjny) opiera się na prostej obserwacji: obserwację nietypową łatwiej oddzielić od pozostałych niż typową~\cite{3}. Podstawowym elementem algorytmu jest drzewo izolacyjne. Jego budowa przebiega następująco:
+Algorytm \texttt{Isolation Forest} (las izolacyjny) opiera się na prostej obserwacji: obserwację nietypową łatwiej oddzielić od pozostałych niż typową~\cite{3}. Podstawą algorytmu jest drzewo izolacyjne, budowane tak:
 \begin{enumerate}
-	\item z danych treningowych losowana jest próbka obserwacji (w bibliotece scikit-learn domyślnie 256),
-	\item losowo wybierana jest jedna cecha oraz losowa wartość progowa z zakresu między najmniejszą a największą wartością tej cechy w próbce,
-	\item obserwacje dzielone są na dwie grupy: o wartości cechy mniejszej i większej od progu,
-	\item podział powtarza się w każdej z grup, aż każda obserwacja zostanie odizolowana albo drzewo osiągnie maksymalną głębokość.
+	\item z danych treningowych losuje się próbkę obserwacji (w bibliotece scikit-learn domyślnie 256),
+	\item losuje się jedną cechę i wartość progową z zakresu między najmniejszą a największą wartością tej cechy w próbce,
+	\item obserwacje dzieli się na dwie grupy: o wartości cechy mniejszej i większej od progu,
+	\item podział powtarza się w każdej grupie, aż każda obserwacja zostanie odizolowana albo drzewo osiągnie maksymalną głębokość.
 \end{enumerate}
 
-Obserwacja nietypowa, np. okno ze średnim czasem odpowiedzi znacznie wyższym niż zwykle, zostaje odizolowana już po kilku podziałach, ponieważ losowy próg szybko oddziela ją od reszty. Obserwacja typowa leży wśród wielu podobnych i do jej odizolowania potrzeba znacznie więcej podziałów. Liczba podziałów potrzebnych do odizolowania obserwacji nazywana jest głębokością jej izolacji.
+Obserwację nietypową, na przykład minutę z czasem odpowiedzi dużo wyższym niż zwykle, losowe progi oddzielają od reszty już po kilku podziałach. Typowa obserwacja leży wśród wielu podobnych i do jej odizolowania potrzeba znacznie więcej podziałów. Liczbę podziałów potrzebnych do odizolowania obserwacji nazywa się głębokością jej izolacji.
 
-Pojedyncze drzewo jest bardzo losowe, dlatego algorytm buduje ich wiele, a wynik uśrednia. Zbiór drzew nazywany jest lasem, a liczbę drzew określa parametr \texttt{n\_estimators}. Więcej drzew daje stabilniejszy wynik, ale wydłuża obliczenia i zwiększa rozmiar modelu.
+Pojedyncze drzewo jest bardzo losowe, dlatego algorytm buduje ich wiele i uśrednia wynik. Zbiór drzew to las, a liczbę drzew określa parametr \texttt{n\_estimators}. Model używa 100 drzew, czyli wartości domyślnej biblioteki scikit-learn.
+
+Osobny las trenuje się dla każdego typu urządzenia, na normalnym ruchu z wielu różnych sieci. Klient WiFi jest więc porównywany tylko z innymi klientami WiFi, dla których większe wahania są czymś zwykłym. Czy osobne lasy są potrzebne, skoro cechy są już liczone względem normy urządzenia, sprawdzono w sekcji~\ref{sec:results}.
 
 \subsection{Wynik anomalii}
 
@@ -194,235 +215,176 @@ Na podstawie średniej głębokości izolacji autorzy algorytmu zdefiniowali wyn
 \begin{equation}
 	s(x, n) = 2^{-\frac{E(h(x))}{c(n)}},
 \end{equation}
-gdzie $E(h(x))$ jest średnią głębokością izolacji obserwacji $x$ we wszystkich drzewach, a $c(n)$ średnią głębokością izolacji typowej obserwacji w próbce liczącej $n$ elementów. Wynik przyjmuje wartości z przedziału $(0, 1]$. Wartości bliskie 1 oznaczają obserwacje wyraźnie nietypowe, a wartości wyraźnie poniżej 0,5 obserwacje typowe. Biblioteka scikit-learn udostępnia ten wynik ze zmienionym znakiem w metodzie \texttt{score\_samples}~\cite{www5}, dlatego w implementacji wystarczyło odwrócić jego znak. Dzięki temu model zwraca wynik w skali od 0 do 1, którą łatwo pokazać użytkownikowi.
+gdzie $E(h(x))$ to średnia głębokość izolacji obserwacji $x$ we wszystkich drzewach, a $c(n)$ to średnia głębokość izolacji typowej obserwacji w próbce liczącej $n$ elementów. Wynik należy do przedziału $(0, 1]$. Wartości bliskie 1 oznaczają obserwacje wyraźnie nietypowe, a wartości wyraźnie poniżej 0,5 -- typowe. Biblioteka scikit-learn zwraca ten wynik ze zmienionym znakiem w metodzie \texttt{score\_samples}~\cite{www5}, więc w implementacji wystarczy odwrócić znak. Model zwraca dzięki temu wynik od 0 do 1, który łatwo pokazać użytkownikowi.
 
 \subsection{Próg decyzyjny}
 
-Wynik anomalii jest liczbą, a użytkownik potrzebuje odpowiedzi „tak” lub „nie”. Granica, powyżej której okno uznawane jest za anomalię, nazywana jest progiem decyzyjnym.
+Wynik anomalii jest liczbą, a użytkownik potrzebuje odpowiedzi „tak” albo „nie”. Granicę, powyżej której okno jest podejrzane, nazywa się progiem decyzyjnym.
 
-W bibliotece scikit-learn próg ustala się zwykle parametrem \texttt{contamination}, czyli zakładanym udziałem anomalii w danych treningowych. Parametr ten nie wpływa na budowę drzew, a jedynie przesuwa próg~\cite{www5}. Ponieważ model uczy się wyłącznie na ruchu normalnym, czytelniej jest określić próg wprost jako kwantyl wyników uzyskanych na danych treningowych. Próg równy kwantylowi 0,95 oznacza, że 95\% okien z normalnego ruchu treningowego ma wynik niższy od progu, a 5\% wyższy. Wartość kwantyla bezpośrednio przekłada się więc na to, jak często model będzie zgłaszał alarm w czasie normalnej pracy sieci.
+W bibliotece scikit-learn próg ustala się zwykle parametrem \texttt{contamination}, czyli zakładanym udziałem anomalii w danych treningowych. Parametr ten nie wpływa na budowę drzew, tylko przesuwa próg~\cite{www5}. Model uczy się wyłącznie na normalnym ruchu, więc czytelniej jest podać próg wprost jako kwantyl wyników z danych treningowych. Próg równy kwantylowi 0,95 oznacza, że 95\% normalnych okien treningowych ma wynik niższy od progu, a 5\% wyższy. Kwantyl przekłada się więc bezpośrednio na to, jak często model będzie uznawał okno za podejrzane w czasie normalnej pracy.
 
-Ważną konsekwencją takiego podejścia jest to, że próg zawsze dopasowuje się do danych, na których model został wytrenowany. W sieci o stabilnym czasie odpowiedzi próg będzie niski, a w sieci o dużych wahaniach -- odpowiednio wyższy.
+\subsection{Reguły}
+
+Obok lasu izolacyjnego działają dwie proste reguły:
+\begin{itemize}
+	\item \textbf{brak odpowiedzi} -- jeżeli w minucie zginęło co najmniej 80\% pakietów, urządzenie nie działa i okno od razu jest anomalią. Reguła opiera się na odsetku, a nie na liczbie pakietów, więc działa przy każdej częstotliwości pomiarów,
+	\item \textbf{nietypowa utrata pakietów} -- okno jest podejrzane, jeżeli urządzenie zgubiło tyle pakietów, że przy jego zwykłej utracie zdarzyłoby się to z prawdopodobieństwem mniejszym niż 0,1\%. Prawdopodobieństwo liczy się z rozkładu dwumianowego. Przykładowo, utrata 3 z 10 pakietów jest podejrzana dla urządzenia, które zwykle nie gubi żadnego, ale nie dla połączenia komórkowego, które gubi ich sporo.
+\end{itemize}
+
+Druga reguła jest potrzebna, bo przy dziesięciu pakietach na minutę las izolacyjny słabo odróżnia jeden czy dwa zgubione pakiety od zwykłego szumu.
 
 \subsection{Potwierdzanie alarmu}
 
-Ze względu na częste, krótkie skoki czasu odpowiedzi w danych rzeczywistych pojedyncze okno z wysokim wynikiem nie musi oznaczać problemu. Dlatego wprowadzono regułę potwierdzania: alarm zostaje zgłoszony dopiero wtedy, gdy wynik przekroczy próg w kilku kolejnych oknach tego samego urządzenia. Wyjątkiem są okna, w których odpowiedziały mniej niż trzy pakiety -- awaria zgłaszana jest natychmiast, bez czekania na kolejne okna. Liczbę wymaganych okien dobrano eksperymentalnie.
+Jedna minuta z wysokim wynikiem nie musi oznaczać problemu -- w danych rzeczywistych krótkie skoki zdarzają się często. Dlatego alarm jest zgłaszany dopiero wtedy, gdy okno jest podejrzane (wynik powyżej progu albo nietypowa utrata pakietów) w kilku kolejnych minutach tego samego urządzenia. Wyjątkiem jest brak odpowiedzi, zgłaszany od razu. Liczbę wymaganych minut dobrano osobno dla każdego typu urządzenia (tabela~\ref{tab:sensitivity-settings}).
 
-Fragment implementacji detektora przedstawiono na listingu~\ref{lst:detector}.
+\subsection{Poziomy czułości}
 
-\begin{lstlisting}[style=pythonstyle, caption={Trening detektora i wyznaczanie alarmów}, label={lst:detector}]
-	def fit(self, normal_windows):
-		train = normal_windows[has_enough_data(normal_windows)]
-		X = self.scaler.fit_transform(train[self.features])
-		self.model.fit(X)
-		train_scores = self._isolation_scores(train)
-		self.threshold = float(np.quantile(train_scores, self.threshold_quantile))
-		return self
+Nie każdy użytkownik chce tego samego. Jeden woli dostać ostrzeżenie wcześnie, nawet kosztem fałszywych alarmów, inny chce być powiadamiany tylko wtedy, gdy na pewno dzieje się coś złego. Użytkownik wybiera więc jeden z trzech poziomów czułości. Dla każdego poziomu ustalono, ile fałszywych alarmów na urządzenie na dobę jest do przyjęcia: dla poziomu niskiego (\texttt{LOW}) około 0, dla średniego (\texttt{MEDIUM}) do 2,5, a dla wysokiego (\texttt{HIGH}) do 5. W tych granicach dobrano próg i liczbę kolejnych minut tak, żeby model wykrywał jak najwięcej okien z problemem. Wybrane ustawienia pokazuje tabela~\ref{tab:sensitivity-settings}.
 
-	def predict(self, windows):
-		above_threshold = self.score(windows) > self.threshold
-		outage = ~has_enough_data(windows).to_numpy()
-		return confirm_alarms(windows, above_threshold, self.consecutive_windows) | outage
-\end{lstlisting}
+\begin{table}[H]
+	\centering
+	\caption{Ustawienia poziomów czułości (kwantyl progu / liczba kolejnych minut)}
+	\label{tab:sensitivity-settings}
+	\vspace{10pt}
+	\begin{tabular}{lcccc}
+		\toprule
+		Typ urządzenia & \texttt{LOW} & \texttt{MEDIUM} & \texttt{HIGH} & Nauka \\
+		\midrule
+		urządzenie sieciowe & 0,96 / 4 & 0,93 / 4 & 0,89 / 4 & 0,97 / 4 \\
+		klient LAN & 0,96 / 3 & 0,94 / 3 & 0,92 / 3 & 0,99 / 3 \\
+		klient WiFi & 0,84 / 4 & 0,82 / 4 & 0,80 / 4 & 0,83 / 4 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Wszystkie poziomy danego typu wymagają tej samej liczby kolejnych minut i różnią się tylko progiem. Dzięki temu bardziej czuły poziom zgłasza alarm zawsze wtedy, gdy zgłasza go mniej czuły, i nigdy później. Niskie kwantyle dla klienta WiFi nie oznaczają, że model jest dla niego bardziej czuły: las klientów WiFi uczy się na ruchu z dużymi wahaniami, więc rozkład jego wyników jest inny niż dla pozostałych typów.
+
+\subsection{Nowe urządzenia}
+
+Norma wyznaczona z kilku minut historii jest mało wiarygodna. Model podaje więc dla każdego urządzenia jego status:
+\begin{itemize}
+	\item \texttt{NO\_BASELINE} -- mniej niż 15 minut historii. Działają tylko reguły: brak odpowiedzi i nietypowa utrata pakietów,
+	\item \texttt{LEARNING} -- od 15 minut do doby historii. Działa las izolacyjny z osobnymi ustawieniami nauki (ostatnia kolumna tabeli~\ref{tab:sensitivity-settings}), dobranymi dla norm wyznaczonych z godziny historii, niezależnie od poziomu wybranego przez użytkownika,
+	\item \texttt{READY} -- co najmniej doba historii. Działa las izolacyjny z poziomem czułości wybranym przez użytkownika.
+\end{itemize}
 
 \section{Metodyka oceny}
+\label{sec:evaluation}
 
 \subsection{Miary jakości}
 
-Dzięki etykietom dodanym do danych syntetycznych możliwa była ilościowa ocena modelu. Każde okno zawierające pomiary oznaczone jako degradacja lub awaria uznano za anomalię. Porównując decyzję modelu z etykietą, każde okno można zaliczyć do jednej z czterech grup:
+Dzięki etykietom dodanych epizodów można policzyć, jak dobrze działa model. Każde okno z pomiarami oznaczonymi jako degradacja lub awaria uznano za anomalię. Porównując decyzję modelu z etykietą, każde okno trafia do jednej z czterech grup:
 \begin{itemize}
 	\item \textbf{TP} (ang. \emph{true positive}) -- anomalia, którą model wykrył,
-	\item \textbf{FP} (ang. \emph{false positive}) -- okno normalne, które model błędnie uznał za anomalię (fałszywy alarm),
+	\item \textbf{FP} (ang. \emph{false positive}) -- okno normalne, które model błędnie uznał za anomalię,
 	\item \textbf{FN} (ang. \emph{false negative}) -- anomalia, której model nie wykrył,
 	\item \textbf{TN} (ang. \emph{true negative}) -- okno normalne, poprawnie uznane za normalne.
 \end{itemize}
 
-Na tej podstawie obliczono cztery miary:
+Na tej podstawie liczy się trzy miary:
 \begin{equation}
 	\mbox{precyzja} = \frac{TP}{TP + FP}, \qquad
-	\mbox{czułość} = \frac{TP}{TP + FN},
-\end{equation}
-\begin{equation}
-	F1 = \frac{2 \cdot \mbox{precyzja} \cdot \mbox{czułość}}{\mbox{precyzja} + \mbox{czułość}}, \qquad
-	FPR = \frac{FP}{FP + TN}.
+	\mbox{czułość} = \frac{TP}{TP + FN}, \qquad
+	F1 = \frac{2 \cdot \mbox{precyzja} \cdot \mbox{czułość}}{\mbox{precyzja} + \mbox{czułość}}.
 \end{equation}
 
-Precyzja mówi, jaka część zgłoszonych alarmów dotyczyła rzeczywistych problemów. Czułość mówi, jaką część wszystkich okien z anomalią model wykrył. Obie miary są ze sobą w konflikcie: model zgłaszający alarm przy każdym drobnym odchyleniu ma wysoką czułość, ale niską precyzję, a model bardzo ostrożny -- odwrotnie. Miara F1 łączy obie wartości w jedną liczbę z przedziału od 0 do 1 i jest wysoka tylko wtedy, gdy wysokie są jednocześnie precyzja i czułość. Odsetek fałszywych alarmów (ang. \emph{false positive rate}, FPR) mówi, jaka część okien normalnych została błędnie uznana za anomalię, a więc jak często model niepotrzebnie niepokoi administratora.
+Precyzja mówi, jaka część alarmów dotyczyła prawdziwych problemów. Czułość mówi, jaką część okien z anomalią model wykrył. Te dwie miary ciągną w przeciwne strony: model, który alarmuje przy każdym drobnym odchyleniu, ma wysoką czułość i niską precyzję, a model bardzo ostrożny -- odwrotnie. F1 łączy obie w jedną liczbę od 0 do 1 i jest wysoka tylko wtedy, gdy obie są wysokie.
+
+Odsetek fałszywie oznaczonych okien słabo oddaje to, co odczuwa użytkownik. Alarm trwający dziesięć minut to dla niego jedno powiadomienie, a nie dziesięć. Dlatego fałszywe alarmy liczono jako \textbf{liczbę fałszywych alarmów na urządzenie na dobę}, gdzie alarm trwający kilka minut z rzędu liczy się raz.
 
 \subsection{Miary wczesnego wykrywania}
 
-Miary liczone dla pojedynczych okien nie mówią wszystkiego o wczesnym wykrywaniu. Początek degradacji jest z definicji niemal niewidoczny, więc żaden model nie wykryje wszystkich okien degradacji. Ważniejsze jest to, czy alarm pojawi się, zanim nastąpi awaria. Dlatego dla każdego epizodu dodatkowo zmierzono:
+Miary liczone dla pojedynczych okien nie mówią wszystkiego o wczesnym wykrywaniu. Początek degradacji jest z definicji prawie niewidoczny, więc żaden model nie wykryje wszystkich jej okien. Ważniejsze jest to, czy alarm pojawi się przed awarią. Dla każdego epizodu zmierzono więc dodatkowo:
 \begin{itemize}
-	\item \textbf{ostrzeżenie przed awarią} -- czy pierwszy alarm pojawił się jeszcze w fazie degradacji (dla epizodów zakończonych awarią),
-	\item \textbf{opóźnienie wykrycia} -- ile minut minęło od początku degradacji do pierwszego alarmu,
-	\item \textbf{wyprzedzenie} -- ile minut przed rozpoczęciem awarii pojawił się pierwszy alarm.
+	\item \textbf{ostrzeżenie przed awarią} -- czy pierwszy alarm pojawił się jeszcze w czasie degradacji (dla epizodów zakończonych awarią),
+	\item \textbf{czas do pierwszego alarmu} -- ile minut minęło od początku problemu do pierwszego alarmu.
 \end{itemize}
 
-\subsection{Kryterium wyboru}
+\section{Wyniki}
+\label{sec:results}
 
-Kryterium wyboru modelu ustalono przed rozpoczęciem eksperymentów: spośród konfiguracji, których odsetek fałszywych alarmów na zbiorze walidacyjnym nie przekracza 1\%, wybierana jest ta o najwyższej wartości F1. Ograniczenie fałszywych alarmów wynika z praktyki. Model ocenia każde urządzenie co minutę, więc odsetek 1\% oznacza już około 14 fałszywych okien na urządzenie na dobę, a zbyt częste fałszywe alarmy sprawiają, że użytkownicy przestają na nie reagować.
+Wszystkie wyniki w tej sekcji dotyczą sieci, których model nie widział podczas treningu ani doboru progów.
 
-\section{Przebieg eksperymentów}
-\label{sec:experiments}
+\subsection{Porównanie podejść}
 
-Badania przeprowadzono w czterech etapach. Najpierw sprawdzono wpływ sposobu przygotowania danych, następnie wybrano zestaw cech i strategię modelu, potem dobrano liczbę drzew i próg, a na końcu regułę zgłaszania alarmów. W każdym etapie wykorzystano najlepsze ustawienia z etapów poprzednich.
-
-\subsection{Etap 0 -- sposób przygotowania danych}
-
-Przed właściwym doborem modelu sprawdzono, jak na wyniki wpływają dwie decyzje dotyczące danych: sposób podziału oraz dodanie losowej utraty pakietów. Porównanie wykonano dla dwóch zestawów cech, przy 200 drzewach i progu na poziomie kwantyla 0,99. Wyniki przedstawiono w tabeli~\ref{tab:data-variants}.
-
-\begin{table}[H]
-	\centering
-	\caption{Wpływ sposobu przygotowania danych (zbiór walidacyjny)}
-	\label{tab:data-variants}
-	\vspace{10pt}
-	\begin{tabular}{llcccc}
-		\toprule
-		Podział & Losowa utrata & Cechy & F1 & FPR & \makecell{Ostrzeżenie\\przed awarią} \\
-		\midrule
-		bloki & brak & avg + loss & 0,72 & 1,4\% & 71\% \\
-		bloki & 1\% & avg + loss & 0,75 & 1,3\% & 98\% \\
-		chronologiczny & 1\% & avg + loss & 0,63 & 4,1\% & 85\% \\
-		\midrule
-		bloki & brak & std + loss & 0,24 & 1,9\% & 35\% \\
-		bloki & 1\% & std + loss & 0,43 & 1,7\% & 76\% \\
-		chronologiczny & 1\% & std + loss & 0,30 & 2,8\% & 50\% \\
-		\bottomrule
-	\end{tabular}
-	\vspace{10pt}
-
-	\small Źródło: opracowanie własne.
-\end{table}
-
-Dodanie losowej utraty pakietów poprawiło wyniki obu zestawów cech. Najbardziej wzrósł odsetek epizodów, w których alarm pojawił się przed awarią: dla zestawu \texttt{avg + loss} z 71\% do 98\%. Bez tego zabiegu model nie reagował na rosnącą utratę pakietów i ostrzegał przed awarią tylko wtedy, gdy towarzyszył jej wzrost opóźnienia. Podział chronologiczny prowadził natomiast do wyraźnie większej liczby fałszywych alarmów, co potwierdza wcześniejsze przypuszczenie. Do dalszych etapów przyjęto podział blokowy z losową utratą pakietów na poziomie 1\%.
-
-\subsection{Etap 1 -- dobór cech i strategii}
-
-W pierwszym etapie porównano osiem zestawów cech, każdy w dwóch wariantach: jako jeden model globalny, wspólny dla wszystkich urządzeń, oraz jako osobne modele dla każdego typu urządzenia. Cecha \texttt{packet\_loss\_1m} wchodziła w skład każdego zestawu, ponieważ utrata pakietów jest najbardziej bezpośrednim objawem awarii. Pozostałe parametry pozostały bez zmian (200 drzew, próg na poziomie kwantyla 0,99). Wyniki przedstawiono w tabeli~\ref{tab:features}.
-
-\begin{table}[H]
-	\centering
-	\caption{Porównanie zestawów cech i strategii modelu (zbiór walidacyjny)}
-	\label{tab:features}
-	\vspace{10pt}
-	\begin{tabular}{lccccc}
-		\toprule
-		& \multicolumn{4}{c}{Model dla każdego typu urządzenia} & Model globalny \\
-		\cmidrule(lr){2-5} \cmidrule(lr){6-6}
-		Cechy & F1 & \makecell{Czułość\\(opóźnienie)} & \makecell{Czułość\\(utrata)} & \makecell{Ostrzeżenie\\przed awarią} & F1 \\
-		\midrule
-		avg + loss & \textbf{0,75} & 0,72 & 0,17 & 98\% & 0,44 \\
-		avg + max + loss & 0,69 & 0,60 & 0,11 & 89\% & 0,31 \\
-		avg + std + max + loss & 0,58 & 0,35 & 0,07 & 80\% & 0,20 \\
-		wszystkie cechy & 0,55 & 0,29 & 0,06 & 78\% & 0,21 \\
-		avg + std + loss & 0,55 & 0,21 & 0,08 & 86\% & 0,28 \\
-		max + loss & 0,54 & 0,14 & 0,31 & 86\% & 0,27 \\
-		std + loss & 0,43 & 0,01 & 0,22 & 76\% & 0,22 \\
-		diff + loss & 0,37 & 0,01 & 0,17 & 69\% & 0,27 \\
-		\bottomrule
-	\end{tabular}
-	\vspace{10pt}
-
-	\small Źródło: opracowanie własne. Kolumny „Czułość” dotyczą okien degradacji danego rodzaju.
-\end{table}
-
-Najlepszy wynik osiągnął najprostszy zestaw: średni czas odpowiedzi i utrata pakietów. Zestaw z odchyleniem standardowym praktycznie nie wykrywał degradacji polegającej na wzroście opóźnienia (czułość 0,01). Wynika to z charakteru takiej degradacji: czas odpowiedzi rośnie powoli, więc w obrębie jednej minuty jego rozrzut prawie się nie zmienia, choć sama średnia wyraźnie rośnie.
-
-Dodawanie kolejnych cech pogarszało wyniki. Algorytm \texttt{Isolation Forest} wybiera cechę do podziału losowo, więc każda dodatkowa cecha, która w danych normalnych zawiera głównie szum, zmniejsza udział podziałów według cech rzeczywiście niosących informację. W zebranych danych odchylenie standardowe i wartość maksymalna są silnie zaburzone przez opisane wcześniej, wspólne dla wszystkich urządzeń skoki czasu odpowiedzi. Z kolei różnica względem poprzedniego okna reaguje na nagłe zmiany, a degradacja narasta stopniowo, dlatego ta cecha również nie sprawdziła się w roli wczesnego ostrzeżenia.
-
-Model globalny wypadł znacznie gorzej od modeli przypisanych do typów urządzeń. Dla najlepszego zestawu cech wartość F1 spadła z 0,75 do 0,44. Model globalny uczy się wspólnego obrazu normalnej pracy dla przełącznika z czasem odpowiedzi poniżej milisekundy i dla laptopa, którego czas odpowiedzi często przekracza 10~ms. W efekcie wzrost opóźnienia przełącznika do kilku milisekund nadal mieści się w tym, co model uznaje za normalne. \textbf{Na tej podstawie zdecydowano się na osobny model dla każdego typu urządzenia.}
-
-\subsection{Etap 2 -- liczba drzew i próg}
-
-W drugim etapie dla wybranego zestawu cech zbadano wpływ liczby drzew oraz poziomu progu. Wyniki przedstawiono w tabeli~\ref{tab:hyperparameters}.
-
-\begin{table}[H]
-	\centering
-	\caption{Wartość F1 w zależności od liczby drzew i kwantyla progu (zbiór walidacyjny)}
-	\label{tab:hyperparameters}
-	\vspace{10pt}
-	\begin{tabular}{cccccc}
-		\toprule
-		& \multicolumn{5}{c}{Kwantyl progu} \\
-		\cmidrule(lr){2-6}
-		Liczba drzew & 0,95 & 0,98 & 0,99 & 0,995 & 0,999 \\
-		\midrule
-		50 & 0,82 & 0,80 & 0,76 & 0,67 & 0,09 \\
-		100 & 0,82 & 0,80 & 0,76 & 0,64 & 0,09 \\
-		200 & 0,82 & 0,80 & 0,75 & 0,65 & 0,09 \\
-		300 & 0,82 & 0,80 & 0,75 & 0,64 & 0,09 \\
-		500 & 0,83 & 0,80 & 0,75 & 0,64 & 0,09 \\
-		\midrule
-		FPR (100 drzew) & 6,2\% & 2,8\% & 1,3\% & 0,2\% & 0,0\% \\
-		\bottomrule
-	\end{tabular}
-	\vspace{10pt}
-
-	\small Źródło: opracowanie własne.
-\end{table}
-
-Liczba drzew nie miała praktycznego wpływu na jakość -- różnice między 50 a 500 drzewami mieściły się w granicach zmienności między losowaniami. Wybrano 100 drzew, ponieważ jest to wartość domyślna biblioteki scikit-learn, a mniejszy model szybciej się wczytuje i szybciej oblicza wynik. Decydujący okazał się natomiast próg. Obniżanie progu zwiększa czułość, ale też liczbę fałszywych alarmów: przy kwantylu 0,95 wartość F1 jest najwyższa, ale odsetek fałszywych alarmów wynosi ponad 6\%, co przekracza przyjęte kryterium. Ten problem rozwiązano w kolejnym etapie.
-
-\subsection{Etap 3 -- reguła zgłaszania alarmów}
-
-W ostatnim etapie połączono próg z regułą potwierdzania alarmu w kolejnych oknach. Zbadano progi od kwantyla 0,75 do 0,99 oraz wymaganie od jednego do pięciu kolejnych okien. Najistotniejszą część wyników przedstawiono w tabeli~\ref{tab:alarm-policy}.
-
-\begin{table}[H]
-	\centering
-	\caption{Wpływ progu i liczby kolejnych okien na jakość alarmów (zbiór walidacyjny)}
-	\label{tab:alarm-policy}
-	\vspace{10pt}
-	\begin{tabular}{cccccc}
-		\toprule
-		Kwantyl progu & Kolejne okna & F1 & FPR & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Opóźnienie\\wykrycia [min]} \\
-		\midrule
-		0,90 & 1 & 0,82 & 12,1\% & 100\% & 2,0 \\
-		0,90 & 2 & 0,83 & 1,4\% & 99\% & 3,5 \\
-		0,90 & 3 & 0,79 & 0,5\% & 95\% & 4,8 \\
-		\midrule
-		0,95 & 1 & 0,82 & 6,2\% & 100\% & 2,4 \\
-		\textbf{0,95} & \textbf{2} & \textbf{0,80} & \textbf{0,6\%} & \textbf{97\%} & \textbf{4,6} \\
-		0,95 & 3 & 0,76 & 0,2\% & 91\% & 5,8 \\
-		\midrule
-		0,98 & 1 & 0,80 & 2,8\% & 99\% & 3,6 \\
-		0,98 & 2 & 0,76 & 0,3\% & 89\% & 6,3 \\
-		0,98 & 3 & 0,72 & 0,0\% & 86\% & 7,3 \\
-		\bottomrule
-	\end{tabular}
-	\vspace{10pt}
-
-	\small Źródło: opracowanie własne.
-\end{table}
-
-Wymaganie dwóch kolejnych okien zmniejszyło odsetek fałszywych alarmów przy progu 0,95 z 6,2\% do 0,6\%, przy niewielkim spadku F1. Skoki czasu odpowiedzi w danych rzeczywistych dotyczą zwykle pojedynczych pomiarów i rzadko podnoszą wynik w dwóch minutach z rzędu, natomiast degradacja trwa wiele minut, więc potwierdzenie alarmu kosztuje jedynie około dwóch minut opóźnienia. Zgodnie z przyjętym kryterium wybrano konfigurację z progiem na poziomie kwantyla 0,95 i wymaganiem dwóch kolejnych okien. Konfiguracja z progiem 0,90 i trzema oknami dała bardzo zbliżony wynik, a różnica między nimi mieściła się w granicach zmienności między losowaniami.
-
-Ostatecznie wybrano następującą konfigurację:
+Ostateczne podejście porównano z prostszymi i bardziej złożonymi rozwiązaniami. W każdym podejściu działają te same reguły i to samo potwierdzanie alarmu, a próg dobrano tak, żeby uzyskać jak najwyższe F1 przy co najwyżej jednym fałszywym alarmie na dobę. Porównano:
 \begin{itemize}
-	\item cechy: \texttt{ping\_avg\_1m}, \texttt{packet\_loss\_1m},
-	\item osobny model dla każdego typu urządzenia,
-	\item 100 drzew,
-	\item próg na poziomie kwantyla 0,95 wyników z danych treningowych,
-	\item alarm po dwóch kolejnych oknach powyżej progu, a przy braku odpowiedzi -- natychmiast.
+	\item \textbf{sugerowany próg} -- alarm, gdy czas odpowiedzi przekracza wielokrotność 99. percentyla z historii urządzenia. Taki próg system mógłby zaproponować użytkownikowi bez żadnego modelu,
+	\item \textbf{reguła odchylenia} -- alarm, gdy czas odpowiedzi jest wyższy od mediany o więcej niż $X$ rozrzutów, czyli ta sama cecha \texttt{deviation}, ale bez lasu izolacyjnego,
+	\item \textbf{las izolacyjny dla każdego typu} -- podejście ostateczne,
+	\item \textbf{jeden las dla wszystkich typów} -- te same cechy, ale jeden wspólny las; próg nadal dobierano osobno dla każdego typu,
+	\item \textbf{las z porównaniem z sąsiadami} -- dodatkowa cecha mówiąca, o ile urządzenie odbiega od innych urządzeń tego samego typu w tej samej sieci i minucie.
 \end{itemize}
 
-\section{Wyniki na zbiorze testowym}
-
-Wybrany model oceniono jednokrotnie na zbiorze testowym, który nie był używany przy podejmowaniu żadnej z wcześniejszych decyzji. Wyniki przedstawiono w tabeli~\ref{tab:final-results}.
+Wyniki pokazuje tabela~\ref{tab:methods}.
 
 \begin{table}[H]
 	\centering
-	\caption{Wyniki wybranego modelu na zbiorze testowym}
-	\label{tab:final-results}
+	\caption{Porównanie podejść w sieciach, których model nie widział}
+	\label{tab:methods}
+	\vspace{10pt}
+	\begin{tabular}{lcccc}
+		\toprule
+		Podejście & F1 & \makecell{Fałszywe alarmy\\na dobę} & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Pierwszy\\alarm po\\{[min]}} \\
+		\midrule
+		sugerowany próg & 0,56 & 0,0 & 62\% & 4,6 \\
+		reguła odchylenia & 0,58 & 0,5 & 59\% & 6,6 \\
+		\textbf{las dla każdego typu} & \textbf{0,65} & \textbf{0,4} & \textbf{79\%} & \textbf{4,6} \\
+		jeden las dla wszystkich typów & 0,65 & 0,4 & 78\% & 4,3 \\
+		las z porównaniem z sąsiadami & 0,62 & 1,0 & 75\% & 6,2 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Las izolacyjny wyraźnie wygrywa z obiema prostymi regułami. Przy podobnej liczbie fałszywych alarmów ostrzega przed awarią w 79\% przypadków, a reguły w około 60\%. Reguła odchylenia patrzy tylko na czas odpowiedzi, a las widzi jednocześnie czas odpowiedzi i utratę pakietów, więc wcześniej zauważa problem mieszany, w którym oba objawy są jeszcze słabe.
+
+Porównanie z sąsiadami nie pomogło. W jednej sieci jest zwykle niewiele urządzeń tego samego typu, a nawet one różnią się między sobą. Poza tym, gdy problem dotyczy całej sieci, sąsiedzi pogarszają się razem z urządzeniem i porównanie go ukrywa.
+
+Jeden las dla wszystkich typów wypada łącznie tak samo jak osobne lasy. Inaczej wygląda to jednak dla poszczególnych typów urządzeń (tabela~\ref{tab:one-forest}).
+
+\begin{table}[H]
+	\centering
+	\caption{Osobne lasy dla typów a jeden wspólny las (osobne / wspólny)}
+	\label{tab:one-forest}
+	\vspace{10pt}
+	\begin{tabular}{lccc}
+		\toprule
+		Typ urządzenia & F1 & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Fałszywe alarmy\\na dobę} \\
+		\midrule
+		urządzenie sieciowe & 0,69 / 0,69 & 87\% / 88\% & 0,5 / 0,4 \\
+		klient LAN & 0,58 / 0,53 & 70\% / 63\% & 0,5 / 0,3 \\
+		klient WiFi & 0,59 / 0,59 & 71\% / 69\% & 0,2 / 0,5 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Urządzeń sieciowych jest najwięcej, więc to one decydują o wyniku łącznym. Przy wspólnym lesie klienci LAN są wykrywani później i rzadziej (gorszy wynik w 7 z 8 sieci testowych), a klienci WiFi dostają ponad dwa razy więcej fałszywych alarmów. Normy sprowadzają urządzenia do wspólnej skali, ale kształt normalnego ruchu nadal zależy od typu, a wspólny las uczy się głównie zachowania urządzeń sieciowych. Dlatego dla każdego typu urządzenia trenowany jest osobny las.
+
+\subsection{Poziomy czułości}
+
+Wyniki ostatecznego modelu dla każdego poziomu czułości pokazuje tabela~\ref{tab:sensitivity-results}. Fałszywe alarmy podano jako średnią ze wszystkich sieci testowych i jako wynik najgorszej z nich.
+
+\begin{table}[H]
+	\centering
+	\caption{Wyniki modelu dla poziomów czułości}
+	\label{tab:sensitivity-results}
 	\vspace{10pt}
 	\begin{tabular}{lcccccc}
 		\toprule
-		Typ urządzenia & Precyzja & Czułość & F1 & FPR & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Wyprzedzenie\\ {[min]}} \\
+		Poziom & Precyzja & Czułość & F1 & \makecell{Fałszywe alarmy\\na dobę (średnio\\/ najgorsza sieć)} & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Pierwszy\\alarm po\\{[min]}} \\
 		\midrule
-		urządzenie sieciowe & 0,98 & 0,70 & 0,82 & 1,1\% & 99\% & 17,6 \\
-		klient LAN & 0,99 & 0,62 & 0,75 & 0,7\% & 100\% & 11,9 \\
-		klient WiFi & 0,99 & 0,52 & 0,68 & 0,3\% & 100\% & 10,6 \\
-		\midrule
-		\textbf{wszystkie} & \textbf{0,98} & \textbf{0,66} & \textbf{0,79} & \textbf{0,9\%} & \textbf{99\%} & \textbf{15,9} \\
+		\texttt{LOW} & 0,99 & 0,46 & 0,63 & 0,1 / 0,2 & 78\% & 4,6 \\
+		\texttt{MEDIUM} & 0,97 & 0,54 & 0,69 & 1,9 / 4,4 & 86\% & 3,7 \\
+		\texttt{HIGH} & 0,95 & 0,59 & 0,72 & 4,6 / 10,2 & 90\% & 3,3 \\
 		\bottomrule
 	\end{tabular}
 	\vspace{10pt}
@@ -430,48 +392,52 @@ Wybrany model oceniono jednokrotnie na zbiorze testowym, który nie był używan
 	\small Źródło: opracowanie własne.
 \end{table}
 
-Na zbiorze testowym model osiągnął wartość F1 równą 0,79 przy odsetku fałszywych alarmów 0,9\%. Wyniki te są bardzo zbliżone do uzyskanych na zbiorze walidacyjnym, co świadczy o tym, że parametry nie zostały nadmiernie dopasowane do danych, na których je dobierano.
+Na poziomie średnim model ostrzega przed 86\% awarii, a pierwszy alarm pojawia się średnio niecałe 4 minuty po rozpoczęciu problemu. Precyzja na wszystkich poziomach jest bliska 1, czyli prawie każdy alarm dotyczy prawdziwego problemu. Czułość około 0,5 oznacza, że model nie oznacza mniej więcej połowy okien z problemem. Są to jednak głównie pierwsze minuty powolnej degradacji, kiedy zmiana jest jeszcze mniejsza niż zwykłe wahania, oraz minuty potrzebne na potwierdzenie alarmu.
 
-Czułość na poziomie 0,66 oznacza, że model nie zgłasza alarmu w około jednej trzeciej okien z anomalią. Są to jednak głównie okna z samego początku degradacji, kiedy zmiany są jeszcze bardzo małe. Pokazuje to tabela~\ref{tab:detection-by-progress}: im bardziej zaawansowana degradacja, tym większa część okien jest wykrywana. Z punktu widzenia użytkownika najważniejsze jest to, że w 99\% epizodów zakończonych awarią alarm pojawił się jeszcze w fazie degradacji, średnio niemal 16 minut przed awarią. Od początku degradacji do pierwszego alarmu mijało średnio 4,6 minuty. Same awarie, rozumiane jako okna z utratą większości pakietów, wykrywane są praktycznie zawsze (99,7\% okien).
+Średnio każdy poziom mieści się w swoim limicie fałszywych alarmów, ale w najgorszej sieci poziomy średni i wysoki przekraczają go mniej więcej dwukrotnie. Najwięcej fałszywych alarmów pojawia się w sieciach \texttt{WIFI\_UNSTABLE}, \texttt{LAN\_BUSY} i \texttt{INTERNET\_SLOW}. Łączy je nie wielkość wahań, tylko częsta zwykła utrata pakietów (jeden na 5 minut). Najpewniej to właśnie przypadkowo zgubione pakiety, nakładające się na zwykłe wahania czasu odpowiedzi, podnoszą wtedy wynik kilku kolejnych okien. W sieciach z rzadką utratą pakietów model na poziomie średnim daje najwyżej 0,4 fałszywego alarmu na dobę.
+
+Tabela~\ref{tab:by-kind} pokazuje, jaka część problemów każdego rodzaju dostała choć jeden alarm i po ilu minutach od początku problemu pojawił się pierwszy z nich.
 
 \begin{table}[H]
 	\centering
-	\caption{Odsetek okien degradacji z alarmem w zależności od jej zaawansowania (zbiór testowy)}
-	\label{tab:detection-by-progress}
+	\caption{Wykrywanie problemów według rodzaju (poziom \texttt{MEDIUM})}
+	\label{tab:by-kind}
 	\vspace{10pt}
-	\begin{tabular}{lccccc}
+	\begin{tabular}{lcc}
 		\toprule
-		Zaawansowanie degradacji & 0--20\% & 20--40\% & 40--60\% & 60--80\% & 80--100\% \\
+		Rodzaj problemu & \makecell{Problemy\\z alarmem} & \makecell{Pierwszy alarm\\po [min]} \\
 		\midrule
-		Okna z alarmem & 19\% & 58\% & 71\% & 77\% & 81\% \\
+		opóźnienie & 91\% & 12,4 \\
+		utrata pakietów & 94\% & 11,1 \\
+		mieszana & 100\% & 8,1 \\
+		nagłe opóźnienie & 99\% & 3,7 \\
+		nagła utrata & 97\% & 3,6 \\
+		przerwa & 100\% & 0,0 \\
 		\bottomrule
 	\end{tabular}
 	\vspace{10pt}
 
-	\small Źródło: opracowanie własne. Zaawansowanie to część czasu degradacji, jaka upłynęła od jej początku.
+	\small Źródło: opracowanie własne. Problemy stopniowe trwają 10--30 minut, więc pierwszy alarm po kilkunastu minutach to zwykle jeszcze faza degradacji.
 \end{table}
 
-Najlepsze wyniki osiągnięto dla urządzeń sieciowych, których normalny czas odpowiedzi jest niski i stabilny, więc każdy jego wzrost jest dobrze widoczny. Najtrudniejsza okazała się sieć WiFi. Jej normalny ruch zawiera częste skoki do kilkudziesięciu milisekund, przez co początkowa faza degradacji ginie w szumie. Mimo to także dla klienta WiFi alarm we wszystkich epizodach pojawił się przed awarią, choć z mniejszym wyprzedzeniem.
+Nagłe problemy i przerwy model wykrywa prawie zawsze i szybko. Najtrudniejsze są problemy narastające powoli, zwłaszcza samo opóźnienie: przez pierwsze minuty zmiana jest mniejsza niż zwykłe wahania urządzenia i model ją świadomie pomija, żeby nie alarmować przy każdym skoku. Średni czas do pierwszego alarmu z tabeli~\ref{tab:sensitivity-results} jest krótszy, bo obejmuje też problemy nagłe.
 
-\section{Działanie modelu w innej sieci}
-\label{sec:other-network}
+\subsection{Typy urządzeń}
 
-Wyniki przedstawione w poprzedniej sekcji dotyczą sieci, z której pochodziły dane. Każda sieć ma jednak inną charakterystykę. W jednej czas odpowiedzi może wahać się od 5 do 20~ms, a w innej od 5 do 120~ms, i to, co w pierwszej jest poważną anomalią, w drugiej może być normalnym stanem. Sprawdzono więc, jak zachowuje się model w sieci o innej charakterystyce.
-
-Ponieważ dostępne były dane tylko z jednej sieci, drugą sieć zasymulowano. Wszystkie rzeczywiste czasy odpowiedzi pomnożono przez 4, co dało sieć wolniejszą i o znacznie większych wahaniach. Mediana średniego czasu odpowiedzi urządzeń sieciowych wzrosła w niej z 0,8 do 3,3~ms, a klienta WiFi z 4,7 do 18,7~ms. Do obu sieci dodano te same rodzaje epizodów. Porównano trzy sytuacje, a wyniki przedstawiono w tabeli~\ref{tab:other-network}.
+Wyniki dla poszczególnych typów urządzeń na poziomie średnim pokazuje tabela~\ref{tab:device-types}.
 
 \begin{table}[H]
 	\centering
-	\caption{Działanie modelu w sieci o innej charakterystyce (zbiór testowy)}
-	\label{tab:other-network}
+	\caption{Wyniki modelu dla typów urządzeń (poziom \texttt{MEDIUM})}
+	\label{tab:device-types}
 	\vspace{10pt}
-	\begin{tabular}{llcccc}
+	\begin{tabular}{lcccc}
 		\toprule
-		Model trenowany na & Model używany w & Precyzja & Czułość & F1 & FPR \\
+		Typ urządzenia & F1 & \makecell{Fałszywe alarmy\\na dobę} & \makecell{Ostrzeżenie\\przed awarią} & \makecell{Pierwszy\\alarm po\\{[min]}} \\
 		\midrule
-		sieci pierwotnej & sieci pierwotnej & 0,98 & 0,66 & 0,79 & 0,9\% \\
-		sieci pierwotnej & drugiej sieci & 0,44 & 0,98 & 0,61 & 87,0\% \\
-		drugiej sieci & drugiej sieci & 0,97 & 0,44 & 0,61 & 0,9\% \\
+		urządzenie sieciowe & 0,72 & 1,8 & 90\% & 3,6 \\
+		klient LAN & 0,65 & 2,0 & 84\% & 4,7 \\
+		klient WiFi & 0,63 & 1,8 & 78\% & 6,1 \\
 		\bottomrule
 	\end{tabular}
 	\vspace{10pt}
@@ -479,65 +445,116 @@ Ponieważ dostępne były dane tylko z jednej sieci, drugą sieć zasymulowano. 
 	\small Źródło: opracowanie własne.
 \end{table}
 
-Model przeniesiony bez zmian do drugiej sieci okazał się bezużyteczny: uznał za anomalię 87\% okien normalnych. Nauczył się, że czas odpowiedzi przełącznika wynosi poniżej milisekundy, więc w sieci, w której normą są 3~ms, niemal każde okno wygląda dla niego na problem.
+Najłatwiejsze są urządzenia sieciowe, których czas odpowiedzi jest zwykle niski i stabilny, więc każdy jego wzrost dobrze widać. Najtrudniejszy jest klient WiFi. Jego normalny ruch zawiera częste skoki, w których początek degradacji łatwo się gubi, dlatego alarm pojawia się później i rzadziej przed awarią.
 
-Model wytrenowany na danych z drugiej sieci zachował odsetek fałszywych alarmów na poziomie 0,9\%. Wynika to z wyznaczania progu jako kwantyla wyników treningowych -- próg sam dopasował się do większych wahań. Spadła natomiast czułość, z 0,66 do 0,44. Do obu sieci dodano bowiem degradacje o tej samej wielkości, np. wzrost opóźnienia o kilka milisekund. W sieci o dużych wahaniach taka zmiana jest słabo widoczna na tle normalnego ruchu i model słusznie nie traktuje jej jako wyraźnej anomalii. Mimo to w 96\% epizodów zakończonych awarią alarm pojawił się jeszcze w fazie degradacji.
+\subsection{Spowolnienie całej sieci}
 
-Z eksperymentu wynikają dwa wnioski. Po pierwsze, wytrenowany model jest związany z siecią, z której pochodziły dane treningowe, i musi zostać wytrenowany na danych z sieci, w której ma działać. Po drugie, przy takim treningu liczba fałszywych alarmów pozostaje pod kontrolą niezależnie od charakterystyki sieci, natomiast to, jak wcześnie wykrywana jest degradacja, zależy od tego, jak bardzo wyróżnia się ona na tle normalnych wahań w danej sieci. Wyniki liczbowe podane w tym rozdziale opisują więc badaną sieć i nie należy ich przenosić wprost na inne sieci.
+Gdy zwalnia cała sieć naraz, model wykrywa problem w 76--84\% przypadków, zależnie od poziomu czułości, średnio po 11--14 minutach. To wyraźnie później niż przy problemie jednego urządzenia, bo spowolnienie było łagodniejsze (około trzykrotny wzrost czasu odpowiedzi bez utraty pakietów) i narastało stopniowo. Model ocenia każde urządzenie osobno, więc nie korzysta z tego, że wszystkie urządzenia pogarszają się jednocześnie. Z tego samego powodu porównanie z sąsiadami nie pomogło -- gdy problem ma cała sieć, sąsiedzi pogarszają się razem z urządzeniem.
+
+\subsection{Nowe urządzenia}
+
+Tabela~\ref{tab:new-devices} pokazuje, jak model działa dla urządzeń z krótką historią. Do doby historii poziom czułości nie ma znaczenia, bo działają ustawienia nauki.
+
+\begin{table}[H]
+	\centering
+	\caption{Wyniki modelu w zależności od długości historii urządzenia}
+	\label{tab:new-devices}
+	\vspace{10pt}
+	\begin{tabular}{lccc}
+		\toprule
+		Historia & Co działa & \makecell{Fałszywe alarmy\\na dobę} & \makecell{Ostrzeżenie\\przed awarią} \\
+		\midrule
+		10 minut & tylko reguły & 0 & 6\% \\
+		20 minut & las, ustawienia nauki & 0,6 & 71\% \\
+		1 godzina & las, ustawienia nauki & 0,8 & 72\% \\
+		3 godziny & las, ustawienia nauki & 1,3 & 68\% \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Same reguły nie dają fałszywych alarmów, ale prawie nigdy nie ostrzegają przed awarią -- zgłaszają ją dopiero wtedy, gdy urządzenie przestaje odpowiadać. Już po 20 minutach historii las izolacyjny ostrzega przed ponad 70\% awarii. Liczba fałszywych alarmów rośnie nieco z długością historii, bo ustawienia nauki dobrano dla norm z godziny historii, a dłuższa historia daje węższy rozrzut.
 
 \section{Ograniczenia}
 \label{sec:limitations}
 
-Poza zależnością od sieci, opisaną w poprzedniej sekcji, uzyskane wyniki należy interpretować z uwzględnieniem kilku dalszych ograniczeń.
+Uzyskane wyniki trzeba czytać z uwzględnieniem kilku ograniczeń.
 
-\textbf{Degradacja polegająca wyłącznie na utracie pakietów.} Ten rodzaj degradacji jest wykrywany najsłabiej -- czułość dla jego okien wyniosła 0,21. Gdy z dziesięciu pakietów w oknie ginie jeden, model nie jest w stanie odróżnić tego od losowej utraty występującej w normalnym ruchu. Alarm pojawia się dopiero przy utracie kilku pakietów na minutę. W efekcie pierwszy alarm w takich epizodach pojawiał się średnio po 11,4 minuty od początku degradacji, podczas gdy przy degradacji opóźnieniowej i mieszanej po 3,5--4 minutach. Mimo to ostrzeżenie przed awarią wystąpiło w 97,5\% epizodów tego rodzaju.
+\textbf{Jedna sieć źródłowa.} Wszystkie sieci testowe zbudowano z tych samych 10 godzin pomiarów z siedmiu urządzeń, a klienta WiFi reprezentuje tylko jeden laptop. Sieci różnią się czasem odpowiedzi, wahaniami i utratą pakietów, ale kształt ruchu w tle jest wszędzie ten sam. Dane z wielu prawdziwych sieci i z dłuższego okresu dałyby bardziej wiarygodne liczby.
 
-\textbf{Zmiana charakteru ruchu w ciągu doby.} Dane rzeczywiste obejmują tylko około 10 godzin. Przy podziale chronologicznym, gdy model uczył się wyłącznie na danych nocnych, odsetek fałszywych alarmów na danych porannych wzrósł do 6,9\%, a dla klientów LAN nawet do 15,3\%. Model uczy się tego, co było normalne w danych treningowych, dlatego dane treningowe powinny obejmować pełną dobę, a najlepiej pełny tydzień pracy sieci. Ponieważ sieci zmieniają się w czasie, model powinien być też okresowo trenowany ponownie.
+\textbf{Dane syntetyczne.} Epizody degradacji i awarii wygenerowano według przyjętych założeń, a nie zarejestrowano w prawdziwej sieci. Prawdziwe awarie mogą przebiegać inaczej, na przykład szybciej albo bez wyraźnej fazy degradacji.
 
-\textbf{Dokładność pomiaru.} Agent instalowany w monitorowanej sieci zapisuje czas odpowiedzi w pełnych milisekundach. Dla urządzeń sieciowych, których czas odpowiedzi wynosi zwykle poniżej jednej milisekundy, oznacza to utratę większości informacji o jego zmianach. Sprawdzono to, zaokrąglając czasy odpowiedzi w dół do pełnych milisekund. Wartość F1 spadła wtedy z 0,79 do 0,76, a dla urządzeń sieciowych z 0,82 do 0,78. Model pozostaje użyteczny, ale zwiększenie dokładności pomiaru po stronie agenta poprawiłoby wczesne wykrywanie degradacji.
+\textbf{Częstotliwość pomiarów.} Model sprawdzono tylko dla pomiaru co 6 sekund, czyli 10 pakietów na minutę. Przy rzadszych pomiarach średnia z minuty jest mniej stabilna, a reguła nietypowej utraty pakietów ma mniej danych.
 
-\textbf{Dane syntetyczne.} Epizody degradacji i awarii zostały wygenerowane według przyjętych założeń, a nie zarejestrowane w rzeczywistej sieci. Choć tło pomiarów pochodzi z prawdziwej sieci, rzeczywiste awarie mogą przebiegać inaczej, np. szybciej albo bez wyraźnej fazy degradacji. Każdy typ urządzenia był też reprezentowany przez niewielką liczbę urządzeń, a klient WiFi tylko przez jedno.
+\textbf{Doba nauki.} Granica jednej doby, po której urządzenie przechodzi do statusu \texttt{READY}, jest założeniem. Dane obejmują tylko około 5 godzin na urządzenie w zbiorze treningowym.
+
+\textbf{Zmiana ruchu w ciągu doby.} Norma urządzenia łączy dzień i noc. Urządzenie, które w godzinach pracy odpowiada wolniej, może rano dawać więcej fałszywych alarmów.
+
+\textbf{Dokładność pomiaru.} Agent instalowany w monitorowanej sieci zapisuje czas odpowiedzi w pełnych milisekundach. Dla urządzeń odpowiadających w mniej niż milisekundę większość informacji o zmianach czasu odpowiedzi ginie. Dokładniejszy pomiar po stronie agenta poprawiłby wczesne wykrywanie w szybkich sieciach lokalnych.
 
 \section{Implementacja}
 
-Moduł został podzielony na niewielką część produkcyjną oraz część badawczą. Część produkcyjna składa się z czterech plików:
+Moduł składa się z niewielkiej części produkcyjnej i części badawczej. Część produkcyjna to pięć plików:
 \begin{itemize}
-	\item \texttt{features.py} -- agregacja surowych pomiarów do okien jednominutowych,
-	\item \texttt{model.py} -- detektor anomalii, czyli połączenie standaryzacji, algorytmu \texttt{Isolation Forest}, progu i reguły potwierdzania alarmów,
-	\item \texttt{training.py} -- trening osobnego detektora dla każdego typu urządzenia oraz zapis i odczyt modelu,
-	\item \texttt{inference.py} -- funkcja obliczająca wynik i decyzję dla przekazanych okien.
+	\item \texttt{features.py} -- grupowanie pomiarów w okna jednominutowe, norma urządzenia i cechy liczone względem niej,
+	\item \texttt{model.py} -- las izolacyjny jednego typu urządzenia, reguły, statusy i ustawienia poziomów czułości,
+	\item \texttt{training.py} -- trening osobnego lasu dla każdego typu urządzenia oraz zapis i odczyt modelu,
+	\item \texttt{inference.py} -- funkcja zwracająca wynik i decyzję dla przekazanych okien,
+	\item \texttt{\_\_main\_\_.py} -- interfejs wiersza poleceń.
 \end{itemize}
 
-Wytrenowany model zapisywany jest do jednego pliku w formacie \texttt{joblib}. Plik zawiera wersję modelu, datę treningu, listę cech oraz detektory dla poszczególnych typów urządzeń razem z ich progami. Dzięki temu każdy wynik zwracany przez model jest oznaczony wersją modelu, który go wyznaczył.
+Fragment kodu wyznaczającego normę urządzenia pokazuje listing~\ref{lst:norm}.
 
-Funkcja predykcji nie korzysta z plików. Przyjmuje listę okien w postaci słowników, a zwraca dla każdego okna wynik anomalii z przedziału od 0 do 1, decyzję o alarmie oraz wersję modelu. Ponieważ alarm wymaga potwierdzenia w kolejnych oknach, do funkcji przekazuje się również kilka poprzednich okien danego urządzenia. Wywołanie funkcji przedstawiono na listingu~\ref{lst:inference}.
-
-\begin{lstlisting}[style=pythonstyle, caption={Wywołanie predykcji dla okien jednego urządzenia}, label={lst:inference}]
-	artifact = load_artifact("model.joblib")
-	results = predict(artifact, [
-		{"device_id": "router-1", "device_type": "NETWORK_DEVICE",
-		 "window_start": "2026-11-14T10:00:00", "n_pings": 10, "n_successful": 10,
-		 "ping_avg_1m": 0.7, "packet_loss_1m": 0.0},
-		{"device_id": "router-1", "device_type": "NETWORK_DEVICE",
-		 "window_start": "2026-11-14T10:01:00", "n_pings": 10, "n_successful": 9,
-		 "ping_avg_1m": 6.4, "packet_loss_1m": 0.1},
-	])
-	# for each window: device_id, window_start, score, anomaly, model_version
+\begin{lstlisting}[style=pythonstyle, caption={Wyznaczanie normy urządzenia}, label={lst:norm}]
+	def device_norm(history):
+		usable = history[~is_outage(history)]
+		avg = usable["ping_avg_1m"]
+		median = float(avg.median())
+		spread = MAD_TO_STDDEV * float((avg - median).abs().median())
+		lost = (usable["n_pings"] - usable["n_successful"]).sum()
+		return {
+			"median": median,
+			"spread": max(spread, MIN_SPREAD_RATIO * median),
+			"loss_rate": max(float(lost / usable["n_pings"].sum()), MIN_NORMAL_LOSS),
+			"history_minutes": len(usable),
+		}
 \end{lstlisting}
 
-Moduł udostępnia również interfejs wiersza poleceń, który pozwala zagregować surowe pomiary, wytrenować model, obliczyć wyniki dla pliku z oknami oraz wyświetlić parametry zapisanego modelu. Działanie agregacji, treningu i predykcji jest sprawdzane testami jednostkowymi napisanymi z użyciem biblioteki pytest.
+Wytrenowany model zapisuje się w jednym pliku w formacie \texttt{joblib}. Plik zawiera wersję modelu, datę treningu i lasy dla poszczególnych typów urządzeń razem z progami dla każdego poziomu czułości i dla nauki. Każdy wynik zwracany przez model jest oznaczony wersją modelu, który go wyznaczył.
 
-Część badawcza zawiera skrypty, które wczytują dane rzeczywiste, dodają do nich epizody anomalii, przeprowadzają wszystkie opisane eksperymenty i rysują wykres zamieszczony w tym rozdziale. Wszystkie losowania korzystają ze stałych ziaren generatora liczb losowych, dzięki czemu każdy wynik przedstawiony w tym rozdziale można odtworzyć jednym poleceniem.
+Funkcja predykcji nie korzysta z plików. Dostaje listę okien w postaci słowników, normy urządzeń i poziom czułości, a dla każdego okna zwraca wynik anomalii od 0 do 1, decyzję o alarmie, status urządzenia i wersję modelu. Ponieważ alarm wymaga kilku kolejnych minut, do funkcji przekazuje się też kilka poprzednich okien każdego urządzenia. Wywołanie funkcji pokazuje listing~\ref{lst:inference}.
+
+\begin{lstlisting}[style=pythonstyle, caption={Wywołanie predykcji}, label={lst:inference}]
+	artifact = load_artifact("model.joblib")
+	windows = [
+		{"device_id": "router-1", "device_type": "NETWORK_DEVICE",
+		 "window_start": "2026-11-14T10:05:00", "n_pings": 10, "n_successful": 10,
+		 "ping_avg_1m": 40.0, "packet_loss_1m": 0.0},
+		# ... and a few previous windows of the same device
+	]
+	norms = {"router-1": {"median": 4.0, "spread": 0.5,
+	                      "loss_rate": 0.005, "history_minutes": 2000}}
+	results = predict(artifact, windows, norms, sensitivity="MEDIUM")
+	# for each window: device_id, window_start, score, anomaly,
+	#                  baseline_status, model_version
+\end{lstlisting}
+
+Interfejs wiersza poleceń pozwala zgrupować pomiary w okna, wyznaczyć normy urządzeń, wytrenować model, obliczyć wyniki dla pliku z oknami i wyświetlić parametry zapisanego modelu. Grupowanie w okna, normy, reguły, statusy i potwierdzanie alarmów sprawdzają testy jednostkowe napisane z użyciem biblioteki pytest.
+
+Część badawcza zawiera skrypty, które wczytują dane rzeczywiste, budują z nich sieci testowe, dodają epizody, porównują podejścia, dobierają ustawienia poziomów czułości i rysują wykres zamieszczony w tym rozdziale. Wszystkie losowania mają stałe ziarna, więc każdy wynik z tego rozdziału można odtworzyć jednym poleceniem.
 
 \section{Podsumowanie}
 
-Przeprowadzone badania pozwoliły dobrać cechy, strategię i parametry modelu wykrywania anomalii. Najważniejsze decyzje i ich uzasadnienie są następujące:
+Najważniejsze decyzje dotyczące modelu i ich uzasadnienie:
 \begin{itemize}
-	\item model korzysta ze średniego czasu odpowiedzi i utraty pakietów, ponieważ to te wielkości zmieniają się w trakcie narastającej degradacji, a pozostałe cechy wnosiły głównie szum,
-	\item dla każdego typu urządzenia trenowany jest osobny model, ponieważ urządzenia różnią się normalnym czasem odpowiedzi nawet o rząd wielkości,
-	\item próg decyzyjny wyznaczany jest jako kwantyl wyników z danych treningowych, dzięki czemu sam dopasowuje się do poziomu wahań w sieci,
-	\item alarm wymaga potwierdzenia w dwóch kolejnych oknach, co ograniczyło liczbę fałszywych alarmów do poziomu poniżej 1\%,
-	\item całkowity brak odpowiedzi zgłaszany jest natychmiast, bez udziału modelu.
+	\item model porównuje każde urządzenie z jego własną normą, a nie z wartościami w milisekundach. Dzięki temu jeden wytrenowany model działa w sieciach o bardzo różnej charakterystyce, bez trenowania go osobno w każdej z nich,
+	\item model korzysta tylko z czasu odpowiedzi i utraty pakietów, bo to one zmieniają się w trakcie narastającej degradacji, a pozostałe statystyki okna reagują głównie na krótkie, nieszkodliwe skoki,
+	\item dla każdego typu urządzenia trenowany jest osobny las izolacyjny, bo wspólny las wyraźnie pogarszał wyniki klientów LAN i zwiększał liczbę fałszywych alarmów klientów WiFi,
+	\item obok modelu działają dwie reguły: brak odpowiedzi zgłaszany od razu oraz nietypowa utrata pakietów,
+	\item alarm wymaga potwierdzenia w 3--4 kolejnych minutach, co odsiewa krótkie skoki czasu odpowiedzi,
+	\item użytkownik wybiera jeden z trzech poziomów czułości, a urządzenia z krótką historią są oceniane ostrożniej.
 \end{itemize}
 
-Na zbiorze testowym model osiągnął wartość F1 równą 0,79 przy 0,9\% fałszywych alarmów, a w 99\% przypadków ostrzegał przed awarią średnio około 16 minut wcześniej. Eksperyment z drugą siecią pokazał jednak, że wytrenowany model jest związany z siecią, z której pochodziły dane, i aby działał poprawnie, musi zostać wytrenowany na danych z sieci, w której ma pracować.
+W sieciach, których model wcześniej nie widział, na średnim poziomie czułości model ostrzegł przed 86\% awarii, średnio niecałe 4 minuty od początku problemu, przy niespełna dwóch fałszywych alarmach na urządzenie na dobę. Najsłabszym punktem pozostaje powoli rosnące opóźnienie w sieciach o dużych wahaniach oraz to, że wszystkie wyniki opierają się na pomiarach z jednej prawdziwej sieci.

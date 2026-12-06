@@ -19,7 +19,7 @@ How it works, step by step:
 3. **What the model sees.** For every minute two numbers are computed:
    - `deviation` - how many "usual spreads" the ping is above the device's median (0 when it is at or below normal),
    - `loss_excess` - how much more packet loss there is than usual.
-4. **Isolation Forest per device type.** There is one model for `NETWORK_DEVICE`, one for `LAN_CLIENT` and one for `WIFI_CLIENT`, each trained on many different networks. It gives every minute a score from 0 (completely normal) to 1 (very unusual). WiFi devices are compared only with WiFi devices, so their naturally bigger jumps are accepted.
+4. **Isolation Forest per device type.** There is one model for `NETWORK_DEVICE`, one for `LAN_CLIENT` and one for `WIFI_CLIENT`, each trained on many different networks. It gives every minute a score from 0 (completely normal) to 1 (very unusual). WiFi devices are compared only with WiFi devices, so their naturally bigger jumps are accepted. Why these two features and why one model per type: see [research/README.md](research/README.md#features).
 5. **Rules next to the model.**
    - When at least 80% of pings in a minute are lost, the device is down and the minute is an anomaly at once.
    - When the device loses many more pings than usual (e.g. 3 of 10 for a device that normally loses none), the minute is suspicious even if the ping is fine.
@@ -46,7 +46,7 @@ A device needs some history before the model can trust its norm. The model repor
 | Status | History | What works |
 |---|---|---|
 | `NO_BASELINE` | less than 15 minutes | only the rules: device down, unusual packet loss |
-| `LEARNING` | 15 minutes to 24 hours | the model with stricter settings, whatever sensitivity the user chose |
+| `LEARNING` | 15 minutes to 24 hours | the model with its own learning settings, tuned for a norm from short history, whatever sensitivity the user chose |
 | `READY` | 24 hours or more | the model with the user's sensitivity |
 
 ## Project layout

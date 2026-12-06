@@ -6,6 +6,7 @@ import pandas as pd
 import compare_methods
 import evaluation
 import networks
+import plot_episode
 import tune_model
 
 GENERATED_DIR = Path(__file__).resolve().parent / "input" / "generated"
@@ -45,9 +46,10 @@ def main():
     parser.add_argument("--check", metavar="SCORES_CSV", help="Compare scores from `ai_model predict` with the labels")
     parser.add_argument("--compare", action="store_true", help="Compare approaches on all network profiles")
     parser.add_argument("--tune", action="store_true", help="Tune the production model and check it on unseen networks")
+    parser.add_argument("--plot", action="store_true", help="Draw an example problem and the model's answer")
     args = parser.parse_args()
 
-    if args.export or args.compare or args.tune:
+    if args.export or args.compare or args.tune or args.plot:
         all_networks = networks.build_networks()
         if args.export:
             GENERATED_DIR.mkdir(parents=True, exist_ok=True)
@@ -56,6 +58,8 @@ def main():
             compare_methods.main(all_networks)
         if args.tune:
             tune_model.main(all_networks)
+        if args.plot:
+            plot_episode.main(all_networks)
     if args.check:
         check_scores(args.check)
 

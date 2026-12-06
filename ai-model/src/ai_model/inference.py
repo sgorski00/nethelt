@@ -36,13 +36,14 @@ def predict(artifact: ModelArtifact, windows: list[dict], norms: dict[str, dict]
     for device_type, windows_of_type in table.groupby("device_type"):
         windows_of_type = windows_of_type.reset_index(drop=True)
         scores, anomalies, statuses = detect(artifact.detectors[device_type], windows_of_type, sensitivity)
-        for i, window in windows_of_type.iterrows():
-            results[window["input_order"]] = {
-                "device_id": window["device_id"],
-                "window_start": window["window_start"].isoformat(),
-                "score": None if pd.isna(scores[i]) else round(float(scores[i]), 4),
-                "anomaly": bool(anomalies[i]),
-                "baseline_status": statuses[i],
+        rows = zip(windows_of_type["input_order"], windows_of_type["device_id"], windows_of_type["window_start"], scores, anomalies, statuses)
+        for input_order, device_id, window_start, score, anomaly, status in rows:
+            results[input_order] = {
+                "device_id": device_id,
+                "window_start": window_start.isoformat(),
+                "score": None if pd.isna(score) else round(float(score), 4),
+                "anomaly": bool(anomaly),
+                "baseline_status": status,
                 "model_version": artifact.version,
             }
     return results
