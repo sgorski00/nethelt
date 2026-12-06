@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Ping anomaly detection API (AWS Lambda container image behind a Function URL)
+
+Parameters:
+  ApiKey:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: Key that web-api sends in the X-Api-Key header
+  MaxConcurrency:
+    Type: Number
+    Default: 2
+    Description: >-
+      Reserved concurrency, caps the cost. Set 0 for no limit, which new AWS accounts need
+      (their account limit of 10 leaves nothing to reserve).
+
+Conditions:
+  LimitConcurrency: !Not [!Equals [!Ref MaxConcurrency, 0]]
+
+Resources:
+  InferenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures: [arm64]
+      MemorySize: 1024
+      Timeout: 30
+      ReservedConcurrentExecutions: !If [LimitConcurrency, !Ref MaxConcurrency, !Ref AWS::NoValue]
+      Environment:
+        Variables:
+          API_KEY: !Ref ApiKey
+      FunctionUrlConfig:
+        # the key is checked by the function, so web-api needs no AWS credentials
+        AuthType: NONE
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: .
+      DockerTag: latest
+
+  InferenceLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${InferenceFunction}
+      RetentionInDays: 14
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the API for web-api
+    Value: !GetAtt InferenceFunctionUrl.FunctionUrl

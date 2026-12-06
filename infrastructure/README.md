@@ -9,15 +9,11 @@ Docker Compose configuration for the NetHelt project.
 | `nh-postgres` | 5432 | PostgreSQL database |
 | `nh-web-api` | 8080 | Spring Boot REST API |
 | `nh-frontend` | 80 | Angular web application |
-| `nh-ai-model` | - | AI module for network anomaly detection |
+| `nh-ai-model` | 8000 | AI anomaly detection API (AWS Lambda) |
 
 ## Environment Setup
 
-<<<<<<< HEAD
 1. Create a local environment file:
-=======
-1. Create a local environemtn file:
->>>>>>> main
 ```bash
 cp .env.example .env
 ```
@@ -62,6 +58,12 @@ nano .env
 | `FRONTEND_OAUTH2_SUCCESS_URL` | OAuth2 success redirect URL |
 | `FRONTEND_OAUTH2_FAILURE_URL` | OAuth2 failure redirect URL |
 | `ALLOWED_CORS_ORIGINS` | Allowed frontend origins |
+
+#### AI model
+
+| Variable | Description |
+|----------|-------------|
+| `AI_API_KEY` | Key of the AI anomaly detection API, sent by web-api in the `X-Api-Key` header |
 
 #### Mail
 
@@ -110,6 +112,7 @@ After starting the stack:
 |---------|-----|
 | Frontend | http://localhost |
 | Web API | http://localhost:8080 |
+| AI model API | http://localhost:8000 |
 
 ## Volumes
 
@@ -124,4 +127,5 @@ Internal service communication uses container names:
 ```
 nh-postgres:5432
 nh-web-api:8080
+nh-ai-model:8000
 ```

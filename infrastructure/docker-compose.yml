@@ -41,6 +41,11 @@ services:
       dockerfile: Dockerfile
     container_name: nh-ai-model
     restart: unless-stopped
+    entrypoint: ["python", "-m", "ai_model", "serve", "--model", "/opt/model/model.joblib", "--port", "8000"]
+    environment:
+      API_KEY: ${AI_API_KEY}
+    ports:
+      - "8000:8000"
     networks:
       - nh-network
 

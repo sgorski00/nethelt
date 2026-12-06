@@ -58,8 +58,13 @@ ai-model/
 │   ├── model.py        the model of one device type, rules, statuses, sensitivity settings
 │   ├── training.py     trains one model per device type, saves and loads the model file
 │   ├── inference.py    predict(): answers for a list of windows, no files involved
-│   └── __main__.py     command line: aggregate, norms, train, predict, info
+│   ├── api.py          HTTP API: AWS Lambda handler and the same API as a local server
+│   ├── lambda_function.py  AWS Lambda entry point, loads the model once per container
+│   └── __main__.py     command line: aggregate, norms, train, predict, info, serve
 ├── tests/              unit tests (pytest)
+├── scripts/            smoke test of the Docker image
+├── Dockerfile          AWS Lambda image, trains the model during the build
+├── template.yaml       AWS SAM template of the Lambda function
 └── research/           data and experiments behind the chosen model (see research/README.md)
 ```
 
@@ -226,16 +231,78 @@ Things to remember when calling `predict`:
 - every device needs its norm in `norms`; a device without one is checked only by the rules,
 - `predict` raises `ValueError` for a missing window field, an unknown device type or an unknown sensitivity.
 
+## HTTP API
+
+The model is served as an HTTP API: on AWS Lambda behind a Function URL, and locally as a plain HTTP server with exactly the same requests and answers. Every request needs the `X-Api-Key` header.
+
+`POST /predict`
+
+```json
+{
+  "sensitivity": "MEDIUM",
+  "norms": {"router-1": {"median": 4.0, "spread": 0.5, "loss_rate": 0.005, "history_minutes": 2000}},
+  "windows": [
+    {"device_id": "router-1", "device_type": "NETWORK_DEVICE", "window_start": "2026-11-14T10:05:00",
+     "n_pings": 10, "n_successful": 10, "ping_avg_1m": 40.0, "packet_loss_1m": 0.0}
+  ]
+}
+```
+
+The answer has `model_version` and `results`, one per window in the order of the request, with the same fields as `predict` returns. `sensitivity` is optional (`MEDIUM`), so is `norms` (devices without a norm are checked only by the rules).
+
+| Answer | When |
+|---|---|
+| 200 | results |
+| 400 | invalid request, `error` says what is wrong (missing window field, norm without `spread`, unknown device type or sensitivity...) |
+| 401 | missing or wrong `X-Api-Key` |
+| 404 | unknown path |
+
+`GET /health` answers `{"status": "UP", "model_version": "..."}`.
+
+### Running it locally
+
+With Docker Compose (needs `AI_API_KEY` in `infrastructure/.env`), the API is at `http://localhost:8000`:
+
+```bash
+make up
+```
+
+Without Docker, with a model trained as above:
+
+```bash
+API_KEY=dev-key poetry run python -m ai_model serve --model output/model.joblib --port 8000
+```
+
 ## Deploying a model
 
-A trained model is one file (`model.joblib`). It contains the version, the training date and one model per device type with the thresholds for every sensitivity and for the learning phase.
+A trained model is one file (`model.joblib`). It contains the version, the training date and one model per device type with the thresholds for every sensitivity and for the learning phase. joblib stores Python objects, so the file must be loaded with the same versions of this package and of scikit-learn that trained it. Every answer carries `model_version`, so you can always tell which model produced it.
 
-1. Train it as above, on normal traffic from as many different networks as possible, and check it with `info`.
-2. Run `poetry run pytest` on the same code version that will load the model. joblib stores Python objects, so the file must be loaded with the same version of this package and of scikit-learn that was used for training.
-3. Load the file once when the service starts (`load_artifact`) and call `predict` for every batch of windows.
-4. Keep the previous model file. Every answer carries `model_version`, so you can always tell which model produced it, and going back means loading the old file.
+The `Dockerfile` builds an AWS Lambda image and trains the model inside the build, from the research data, with the library versions from `poetry.lock`. The image therefore always contains a model that matches its code. The same image runs the local HTTP server in Docker Compose.
 
-The `Dockerfile` builds an image with the `ai_model` package and its production dependencies. It is used by the `nh-ai-model` service in `infrastructure/docker-compose.yml`. The model file is not part of the image.
+Check the image as AWS would run it (the base image contains the Lambda Runtime Interface Emulator):
+
+```bash
+docker build -t ai-model-lambda .
+docker run -d -p 9000:8080 -e API_KEY=key ai-model-lambda
+python3 scripts/smoke_test.py --mode lambda --url http://localhost:9000 --api-key key
+```
+
+The smoke test sends a few requests, checks the answers and measures the cold start (about 1.2 s locally). The GitHub workflow `ai-model.yml` runs the tests and both smoke tests on every pull request that touches `ai-model/`.
+
+### AWS
+
+`template.yaml` (AWS SAM) creates the Lambda function (arm64, 1 GB of memory), its Function URL and a log group kept for 14 days. The key is checked by the function, so web-api needs no AWS credentials. Reserved concurrency (`MaxConcurrency`, 2 by default) caps the cost; a new AWS account has a concurrency limit of 10 and cannot reserve any, so it needs `MaxConcurrency=0`.
+
+Deployment runs only by hand: the `AI model` workflow with `deploy` checked. It needs in GitHub:
+
+| Name | Kind | Value |
+|---|---|---|
+| `AWS_DEPLOY_ROLE_ARN` | variable | IAM role that GitHub Actions can assume through OIDC, allowed to deploy CloudFormation, Lambda and ECR |
+| `AWS_REGION` | variable | e.g. `eu-central-1` |
+| `AI_API_KEY` | secret | at least 32 characters, the same value web-api uses |
+| `AI_MAX_CONCURRENCY` | variable, optional | see above |
+
+The stack prints `ApiUrl`, the base URL for web-api. With the expected traffic the function fits in the Lambda free tier (1 million requests and 400,000 GB-seconds a month); the image in ECR (about 300 MB compressed) is free for the first 12 months, then costs about $0.03 a month.
 
 ## Known limitations
 

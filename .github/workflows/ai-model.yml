@@ -1,0 +1,97 @@
+name: AI model
+on:
+  pull_request:
+    paths:
+      - 'ai-model/**'
+      - '.github/workflows/ai-model.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'ai-model/**'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy to AWS Lambda (costs money)'
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    working-directory: ai-model
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install poetry==2.5.1
+          poetry install --no-interaction
+
+      - name: Run tests
+        run: poetry run pytest
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build Lambda image
+        run: docker build -t ai-model-lambda .
+
+      - name: Smoke test as AWS Lambda
+        run: |
+          docker run -d -p 9000:8080 -e API_KEY=smoke-test-key ai-model-lambda
+          python3 scripts/smoke_test.py --mode lambda --url http://localhost:9000 --api-key smoke-test-key
+
+      - name: Smoke test as local HTTP server
+        run: |
+          docker run -d -p 8000:8000 -e API_KEY=smoke-test-key --entrypoint python ai-model-lambda \
+            -m ai_model serve --model /opt/model/model.joblib --port 8000
+          python3 scripts/smoke_test.py --mode http --url http://localhost:8000 --api-key smoke-test-key
+
+  deploy:
+    needs: image
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Build
+        run: sam build
+
+      - name: Deploy
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          MAX_CONCURRENCY: ${{ vars.AI_MAX_CONCURRENCY || 2 }}
+        run: |
+          sam deploy \
+            --stack-name nethelt-ai-model \
+            --resolve-image-repos \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "ApiKey=$AI_API_KEY" "MaxConcurrency=$MAX_CONCURRENCY"

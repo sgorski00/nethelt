@@ -9,7 +9,7 @@ NetHelt is a network monitoring platform. It is a monorepo of four parts that ta
 - `web-api` – Spring Boot 4 / Java 25 backend (PostgreSQL, Flyway, JWT + OAuth2).
 - `desktop-client` – Java agent installed inside a monitored network. It pulls monitoring tasks from `web-api`, runs them and reports back.
 - `frontend` – Angular 21 web app for users.
-- `ai-model` – Python (Poetry, Isolation Forest) anomaly detection on 1-minute ping windows. Every device is compared with its own norm (median and spread of its ping, its usual packet loss), one model per device type, so one model works on any network. `ai_model.inference.predict(artifact, windows, norms, sensitivity)` is a pure function; a CLI wraps it. `research/` holds the data and the study that chose and tuned the model.
+- `ai-model` – Python (Poetry, Isolation Forest) anomaly detection on 1-minute ping windows. Every device is compared with its own norm (median and spread of its ping, its usual packet loss), one model per device type, so one model works on any network. `ai_model.inference.predict(artifact, windows, norms, sensitivity)` is a pure function; a CLI wraps it. `ai_model.api` serves it over HTTP: an AWS Lambda Function URL handler (`lambda_function.py`, SAM `template.yaml`, the `Dockerfile` trains the model during the build) and the same API as a local server (`python -m ai_model serve`, the `nh-ai-model` compose service). Deploy to AWS only by hand (`ai-model.yml` workflow). `research/` holds the data and the study that chose and tuned the model.
 
 Maven modules are `desktop-client/*` and `web-api` (root `pom.xml`); `frontend` and `ai-model` are built separately. Java 25 is required (`java.version` in the root pom).
 
