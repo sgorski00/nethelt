@@ -36,6 +36,13 @@ public class MonitoringTask {
   @Column(nullable = false)
   private boolean isEnabled = true;
 
+  @Column(nullable = false)
+  private boolean aiAnalysisEnabled = false;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private AiSensitivity aiSensitivity = AiSensitivity.MEDIUM;
+
   @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, optional = false)
   @JoinColumn(name = "configuration_id", nullable = false, unique = true)
   private MonitoringTaskConfiguration configuration;
@@ -67,5 +74,14 @@ public class MonitoringTask {
 
   public void disable() {
     this.isEnabled = false;
+  }
+
+  public void enableAiAnalysis(AiSensitivity sensitivity) {
+    this.aiAnalysisEnabled = true;
+    this.aiSensitivity = sensitivity;
+  }
+
+  public void disableAiAnalysis() {
+    this.aiAnalysisEnabled = false;
   }
 }

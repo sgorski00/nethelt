@@ -1,11 +1,9 @@
 package pl.sgorski.nethelt.webapi.http.client.github.config;
 
 import java.nio.charset.StandardCharsets;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
@@ -18,14 +16,10 @@ import pl.sgorski.nethelt.webapi.http.client.github.GithubClient;
 @ImportHttpServices(
     group = "github",
     types = {GithubClient.class})
-@RequiredArgsConstructor
 public class GithubClientConfiguration {
 
-  private static final String GITHUB_API_VERSION_KEY = "X-GitHub-Api-Version";
   private static final String GITHUB_RATE_LIMIT_REMAINING_KEY = "X-RateLimit-Remaining";
   private static final String GITHUB_RATE_LIMIT_RESET_KEY = "X-RateLimit-Reset";
-
-  private final GithubClientProperties githubProperties;
 
   @Bean
   public RestClientHttpServiceGroupConfigurer groupConfigurer() {
@@ -35,9 +29,6 @@ public class GithubClientConfiguration {
             .forEachClient(
                 (_, clientBuilder) ->
                     clientBuilder
-                        .baseUrl(githubProperties.baseUrl())
-                        .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json")
-                        .defaultHeader(GITHUB_API_VERSION_KEY, "2026-03-10")
                         .requestInterceptor(githubErrorHandler())
                         .requestInterceptor(githubRateLimitHandler()));
   }

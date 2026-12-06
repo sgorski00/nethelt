@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
+import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileValidationFailedException;
 
 public class ProfileTests {
 
@@ -21,7 +22,7 @@ public class ProfileTests {
   @Test
   void constructor_shouldThrow_whenUsernameIsBlank() {
     assertThrows(
-        IllegalArgumentException.class,
+        ProfileValidationFailedException.class,
         () -> new Profile(" ", "firstName", "lastName", LocalDate.of(1990, 1, 1), "bio"));
   }
 
