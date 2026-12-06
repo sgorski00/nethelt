@@ -13,6 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.LocalPasswordNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.PasswordValidationFailedException;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.UserAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.features.auth.dto.command.LoginUserCommand;
 import pl.sgorski.nethelt.webapi.features.auth.dto.command.RegisterUserCommand;
@@ -102,7 +104,8 @@ public class LocalAuthServiceTest {
     when(userService.getUser(1L)).thenReturn(user);
 
     assertThrows(
-        IllegalStateException.class, () -> localAuthService.setLocalPassword(1L, PASSWORD));
+        LocalPasswordNotAllowedException.class,
+        () -> localAuthService.setLocalPassword(1L, PASSWORD));
 
     verify(passwordEncoder, never()).encode(PASSWORD);
     verify(refreshTokenService, never()).revokeAllUserTokens(anyLong());
@@ -133,7 +136,7 @@ public class LocalAuthServiceTest {
     when(userService.getUser(1L)).thenReturn(user);
 
     assertThrows(
-        IllegalStateException.class,
+        LocalPasswordNotAllowedException.class,
         () -> localAuthService.changePassword(1L, PASSWORD, newPassword));
 
     verify(passwordEncoder, never()).encode(PASSWORD);
@@ -148,7 +151,7 @@ public class LocalAuthServiceTest {
     when(passwordEncoder.matches(PASSWORD, user.getPassword())).thenReturn(false);
 
     assertThrows(
-        IllegalArgumentException.class,
+        PasswordValidationFailedException.class,
         () -> localAuthService.changePassword(1L, PASSWORD, newPassword));
 
     verify(passwordEncoder, never()).encode(PASSWORD);
@@ -175,7 +178,8 @@ public class LocalAuthServiceTest {
     var user = TestUserFactory.createOAuth2User(AuthProvider.GITHUB);
 
     assertThrows(
-        IllegalStateException.class, () -> localAuthService.resetPassword(user, newPassword));
+        LocalPasswordNotAllowedException.class,
+        () -> localAuthService.resetPassword(user, newPassword));
 
     verify(passwordEncoder, never()).encode(newPassword);
     verify(refreshTokenService, never()).revokeAllUserTokens(anyLong());
