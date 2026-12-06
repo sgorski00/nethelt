@@ -1,8 +1,10 @@
 import argparse
 import json
+import os
 
 import pandas as pd
 
+from ai_model.api import serve
 from ai_model.features import build_windows, device_norms
 from ai_model.inference import predict
 from ai_model.model import DEFAULT_SENSITIVITY, SENSITIVITIES
@@ -62,6 +64,13 @@ def info_command(args):
     print(json.dumps(info, indent=2))
 
 
+def serve_command(args):
+    api_key = os.environ.get("API_KEY")
+    if not api_key:
+        raise SystemExit("Set the API_KEY environment variable")
+    serve(load_artifact(args.model), api_key, args.port)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="ai_model", description="NetHelt ping anomaly detection")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -89,6 +98,10 @@ def main():
     info = commands.add_parser("info", help="Show version and thresholds of a trained model")
     info.add_argument("--model", required=True, help="Path of the model file (.joblib)")
 
+    server = commands.add_parser("serve", help="Run the HTTP API locally, the same as on AWS Lambda (key in API_KEY)")
+    server.add_argument("--model", required=True, help="Path of the model file (.joblib)")
+    server.add_argument("--port", type=int, default=8000)
+
     args = parser.parse_args()
     if args.command == "aggregate":
         aggregate_command(args)
@@ -100,6 +113,8 @@ def main():
         predict_command(args)
     elif args.command == "info":
         info_command(args)
+    elif args.command == "serve":
+        serve_command(args)
 
 
 if __name__ == "__main__":
