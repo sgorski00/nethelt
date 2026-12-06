@@ -1,0 +1,36 @@
+# Test networks and the problems added to them (networks.py).
+# background_loss is per ping, with a ping every 6 s:
+# 1 per day = 0.00007, 1 per hour = 0.0017, 1 per 10 min = 0.01, 1 per 5 min = 0.02
+profiles:
+  LAN_STABLE:       {rtt_ms: [2, 5],    jitter_ms: [1, 2],   background_loss: 0.00007}
+  LAN_BUSY:         {rtt_ms: [5, 10],   jitter_ms: [2, 4],   background_loss: 0.02}
+  WIFI_STABLE:      {rtt_ms: [10, 20],  jitter_ms: [3, 7],   background_loss: 0.0017}
+  WIFI_UNSTABLE:    {rtt_ms: [20, 40],  jitter_ms: [8, 15],  background_loss: 0.02}
+  INTERNET_GOOD:    {rtt_ms: [15, 30],  jitter_ms: [3, 8],   background_loss: 0.00007}
+  INTERNET_AVERAGE: {rtt_ms: [40, 70],  jitter_ms: [8, 15],  background_loss: 0.0017}
+  INTERNET_SLOW:    {rtt_ms: [70, 120], jitter_ms: [15, 30], background_loss: 0.02}
+  MOBILE:           {rtt_ms: [30, 90],  jitter_ms: [10, 35], background_loss: 0.01}
+
+# Multiples of the device's typical RTT and jitter.
+relative_delay: [2, 4]
+relative_jitter: [1, 3]
+
+degradation:
+  duration_minutes: [10, 30]
+  kinds:
+    latency: {delay: true, max_loss: [0.0, 0.0]}
+    loss: {delay: false, max_loss: [0.1, 0.4]}
+    mixed: {delay: true, max_loss: [0.1, 0.3]}
+    sudden_latency: {delay: true, max_loss: [0.0, 0.0], sudden: true, duration_minutes: [5, 15]}
+    sudden_loss: {delay: false, max_loss: [0.15, 0.3], sudden: true, duration_minutes: [5, 15]}
+    outage: {delay: false, max_loss: [1.0, 1.0], sudden: true, duration_minutes: [1, 5], can_fail: false, label: failure}
+
+failure:
+  duration_minutes: [3, 10]
+  loss: [0.5, 1.0]
+
+episodes:
+  max_per_segment: 3
+  first_after_minutes: 5
+  min_gap_minutes: 20
+  failure_probability: 0.5

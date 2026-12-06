@@ -9,7 +9,7 @@ NetHelt is a network monitoring platform. It is a monorepo of four parts that ta
 - `web-api` – Spring Boot 4 / Java 25 backend (PostgreSQL, Flyway, JWT + OAuth2).
 - `desktop-client` – Java agent installed inside a monitored network. It pulls monitoring tasks from `web-api`, runs them and reports back.
 - `frontend` – Angular 21 web app for users.
-- `ai-model` – Python (Poetry, Isolation Forest) anomaly detection on ping RTT statistics aggregated in 1-minute windows. Currently a CLI, meant to become an HTTP API.
+- `ai-model` – Python (Poetry, Isolation Forest) anomaly detection on 1-minute ping windows. Every device is compared with its own norm (median and spread of its ping, its usual packet loss), one model per device type, so one model works on any network. `ai_model.inference.predict(artifact, windows, norms, sensitivity)` is a pure function; a CLI wraps it. `research/` holds the data and the study that chose and tuned the model.
 
 Maven modules are `desktop-client/*` and `web-api` (root `pom.xml`); `frontend` and `ai-model` are built separately. Java 25 is required (`java.version` in the root pom).
 
@@ -29,7 +29,7 @@ make up / down / logs     # Docker Compose stack in infrastructure/ (needs infra
 ```
 
 Frontend (`cd frontend`): `npm install`, `ng serve`, `ng test`, `ng lint`.
-AI model (`cd ai-model`): `poetry install`, then `poetry run python -m ai_model --mode train|predict ...` (see `ai-model/README.md` for flags).
+AI model (`cd ai-model`): `poetry install`, `poetry run pytest`, `poetry run python -m ai_model aggregate|norms|train|predict|info ...` (see `ai-model/README.md`). Research (`cd ai-model/research`): `poetry run python main.py --export|--check SCORES|--compare|--tune`.
 
 Java tests run with the `test` profile: `web-api` uses in-memory H2, `ddl-auto=create-drop` and Flyway disabled (`application-test.properties`), whereas production uses PostgreSQL with `ddl-auto=validate` and Flyway migrations. So a new entity needs a migration in `web-api/src/main/resources/db/migration` (`V<major>.<minor>.<patch>__name.sql`) that matches the entity, because H2 tests will not catch a mismatch.
 
