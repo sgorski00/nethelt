@@ -27,6 +27,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      AI_API_URL: http://nh-ai-model:8000
     ports:
       - "8080:8080"
     depends_on:

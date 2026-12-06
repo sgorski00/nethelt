@@ -65,6 +65,8 @@ nano .env
 |----------|-------------|
 | `AI_API_KEY` | Key of the AI anomaly detection API, sent by web-api in the `X-Api-Key` header |
 
+web-api reaches the model at `AI_API_URL`, set to `http://nh-ai-model:8000` by the compose file (outside Docker the default is `http://localhost:8000`).
+
 #### Mail
 
 | Variable | Description |

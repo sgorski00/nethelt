@@ -12,7 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.sgorski.nethelt.webapi.exception.oauth2.InvalidOAuth2UserInfoException;
 import pl.sgorski.nethelt.webapi.http.client.github.GithubClient;
-import pl.sgorski.nethelt.webapi.http.client.github.dto.GithubEmailEntry;
+import pl.sgorski.nethelt.webapi.http.client.github.dto.response.GithubEmailResponse;
 
 @ExtendWith(MockitoExtension.class)
 public class OAuth2GithubEmailServiceTests {
@@ -24,8 +24,8 @@ public class OAuth2GithubEmailServiceTests {
   void getGithubAccountEmail_shouldReturnPrimaryEmail_whenTwoArePresent() {
     var emailEntries =
         List.of(
-            new GithubEmailEntry("john.doe@example.com", false),
-            new GithubEmailEntry("primary@example.com", true));
+            new GithubEmailResponse("john.doe@example.com", false),
+            new GithubEmailResponse("primary@example.com", true));
     when(githubClient.fetchEmails("Bearer token")).thenReturn(emailEntries);
 
     var result = githubEmailService.getGithubAccountEmail("token");
@@ -35,7 +35,7 @@ public class OAuth2GithubEmailServiceTests {
 
   @Test
   void getGithubAccountEmail_shouldReturnPrimaryEmail_whenOnlyOneIsPresent() {
-    var emailEntries = List.of(new GithubEmailEntry("primary@example.com", true));
+    var emailEntries = List.of(new GithubEmailResponse("primary@example.com", true));
     when(githubClient.fetchEmails("Bearer token")).thenReturn(emailEntries);
 
     var result = githubEmailService.getGithubAccountEmail("token");
@@ -45,7 +45,7 @@ public class OAuth2GithubEmailServiceTests {
 
   @Test
   void getGithubAccountEmail_shouldThrow_whenOnlyNotPrimaryIsPresent() {
-    var emailEntries = List.of(new GithubEmailEntry("not-primary@example.com", false));
+    var emailEntries = List.of(new GithubEmailResponse("not-primary@example.com", false));
     when(githubClient.fetchEmails("Bearer token")).thenReturn(emailEntries);
 
     assertThrows(

@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.jspecify.annotations.Nullable;
+import pl.sgorski.nethelt.webapi.exception.domain.user.ProfileValidationFailedException;
 
 @Entity
 @Table(name = "profiles")
@@ -43,7 +44,7 @@ public class Profile {
   public Profile(
       String username, String firstName, String lastName, LocalDate birthDate, String bio) {
     if (username.isBlank()) {
-      throw new IllegalArgumentException("Username cannot be empty");
+      throw new ProfileValidationFailedException("username cannot be empty");
     }
     this.username = username;
     this.updatePersonalInformation(firstName, lastName, birthDate, bio);

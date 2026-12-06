@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pl.sgorski.nethelt.webapi.features.device.domain.Device;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
 
 public interface MonitoringTaskRepository extends JpaRepository<MonitoringTask, Long> {
   Set<MonitoringTask> findAllByDevice(Device device);
@@ -38,4 +39,12 @@ public interface MonitoringTaskRepository extends JpaRepository<MonitoringTask, 
   List<MonitoringTask> findAllByIdInAndNetworkId(
       @Param("monitoringTaskIds") Collection<Long> monitoringTaskIds,
       @Param("networkId") Long networkId);
+
+  @Query(
+"""
+    select mt from MonitoringTask mt
+    join fetch mt.device
+    where mt.type = :type and mt.isEnabled = true and mt.aiAnalysisEnabled = true
+""")
+  List<MonitoringTask> findAllWithAiAnalysisEnabled(@Param("type") TaskType type);
 }
