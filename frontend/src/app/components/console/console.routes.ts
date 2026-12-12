@@ -34,6 +34,10 @@ export const consoleRoutes: Routes = [
         loadComponent: () => import('./results/results').then((m) => m.Results),
       },
       {
+        path: 'alerts',
+        loadComponent: () => import('./alerts/alerts').then((m) => m.Alerts),
+      },
+      {
         path: 'metrics',
         loadComponent: () => import('./metrics/metrics').then((m) => m.Metrics),
       },

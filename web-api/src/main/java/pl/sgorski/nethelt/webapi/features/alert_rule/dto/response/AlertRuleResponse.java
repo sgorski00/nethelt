@@ -3,6 +3,7 @@ package pl.sgorski.nethelt.webapi.features.alert_rule.dto.response;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertConditionType;
+import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRuleState;
 
 public record AlertRuleResponse(
     Long id,
@@ -12,5 +13,6 @@ public record AlertRuleResponse(
     @Nullable Double threshold,
     @Nullable Integer minutes,
     boolean isEnabled,
+    AlertRuleState state,
     Instant createdAt,
     Instant updatedAt) {}

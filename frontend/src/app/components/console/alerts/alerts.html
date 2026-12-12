@@ -1,0 +1,104 @@
+<div class="content-details">
+  <div class="content-details-header">
+    <h2>Alerts</h2>
+  </div>
+  <div class="content-details-body">
+    <app-filters-panel [active]="hasFilters()">
+      <div class="filters-panel">
+        <div class="filters">
+          <label>
+            Device:
+            <select (change)="onDeviceChange($event)">
+              <option value="" [selected]="selectedDeviceId() === undefined">All devices</option>
+              @for (device of devices(); track device.id) {
+                <option [value]="device.id" [selected]="device.id === selectedDeviceId()">
+                  {{ device.name }} [{{ device.ipAddress }}]
+                </option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Task:
+            <select [disabled]="selectedDeviceId() === undefined" (change)="onTaskChange($event)">
+              <option value="" [selected]="selectedTaskId() === undefined">All tasks</option>
+              @for (task of tasks(); track task.id) {
+                <option [value]="task.id" [selected]="task.id === selectedTaskId()">
+                  #{{ task.id }} {{ TASK_TYPE_LABELS[task.type] }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <input type="checkbox" [checked]="activeOnly()" (change)="onActiveOnlyChange($event)" />
+            Active only
+          </label>
+        </div>
+
+        <div class="filters">
+          <label>
+            Per page:
+            <select (change)="onPageSizeChange($event)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </div>
+    </app-filters-panel>
+
+    @if (alerts(); as alertPage) {
+      @if (alertPage.content.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Fired at</th>
+                <th>Status</th>
+                <th>Device</th>
+                <th>Task</th>
+                <th>Condition</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (alert of alertPage.content; track alert.id) {
+                <tr>
+                  <td>{{ alert.firedAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                  <td>
+                    @if (alert.resolvedAt) {
+                      <span
+                        class="badge success"
+                        [title]="'Resolved at ' + (alert.resolvedAt | date: 'yyyy-MM-dd HH:mm')"
+                      >
+                        Resolved {{ alert.resolvedAt | date: 'HH:mm' }}
+                      </span>
+                    } @else {
+                      <span class="badge danger">Active</span>
+                    }
+                  </td>
+                  <td>{{ alert.deviceName }}</td>
+                  <td>#{{ alert.taskId }} {{ TASK_TYPE_LABELS[alert.taskType] }}</td>
+                  <td>{{ alert.condition }}</td>
+                  <td>{{ alert.value !== null ? (alert.value | number: '1.0-1') : '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalElements]="alertPage.totalElements"
+          (pageChange)="onPageChange($event)"
+        />
+      } @else {
+        <p>No alerts found.</p>
+      }
+    } @else {
+      <p>Loading...</p>
+    }
+  </div>
+</div>

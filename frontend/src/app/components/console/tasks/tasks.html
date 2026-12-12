@@ -156,11 +156,28 @@
                   {{ task.isEnabled ? 'Enabled' : 'Disabled' }}
                 </span>
               </div>
+
+              @if (activeAlertsByTask().get(task.id); as count) {
+                <div class="detail-row">
+                  <span class="detail-label">Alerts</span>
+                  <a
+                    class="badge danger"
+                    routerLink="../alerts"
+                    [queryParams]="{ deviceId: selectedDeviceId(), taskId: task.id, active: true }"
+                  >
+                    {{ count }} active
+                  </a>
+                </div>
+              }
             </div>
 
             <div class="card-actions">
               <button type="button" class="action-button" (click)="openEditDialog(task)">
                 <i class="fa-solid fa-pen"></i> Edit
+              </button>
+
+              <button type="button" class="action-button" (click)="openAlertRulesDialog(task)">
+                <i class="fa-solid fa-bell"></i> Alerts
               </button>
 
               @if (task.type === TaskType.PING) {

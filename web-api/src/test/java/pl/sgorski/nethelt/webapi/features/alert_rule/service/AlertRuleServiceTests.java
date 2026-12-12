@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.sgorski.nethelt.webapi.exception.domain.alert_rule.AlertRuleAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.alert_rule.AlertRuleNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertConditionType;
@@ -115,5 +116,32 @@ public class AlertRuleServiceTests {
     when(monitoringTaskService.getMonitoringTask(1L, 2L, 3L)).thenReturn(task);
     when(alertRuleRepository.findByTaskAndId(task, 4L)).thenReturn(Optional.of(rule));
     return rule;
+  }
+
+  @Test
+  void createAlertRule_shouldThrowException_whenSameRuleExists() {
+    when(monitoringTaskService.getMonitoringTask(1L, 2L, 3L)).thenReturn(task);
+    when(alertRuleRepository.existsSameAs(any())).thenReturn(true);
+    var command =
+        new AlertRuleCommand(
+            AlertConditionType.NO_SUCCESS_FOR, new AlertRuleParameters(null, null, 5));
+
+    assertThrows(
+        AlertRuleAlreadyExistsException.class,
+        () -> alertRuleService.createAlertRule(1L, 2L, 3L, command));
+    verify(alertRuleRepository, never()).save(any());
+  }
+
+  @Test
+  void updateAlertRule_shouldThrowException_whenSameRuleExists() {
+    ruleOfTask();
+    when(alertRuleRepository.existsSameAs(any())).thenReturn(true);
+    var command =
+        new AlertRuleCommand(
+            AlertConditionType.NO_DATA_FOR, new AlertRuleParameters(null, null, 10));
+
+    assertThrows(
+        AlertRuleAlreadyExistsException.class,
+        () -> alertRuleService.updateAlertRule(1L, 2L, 3L, 4L, command));
   }
 }

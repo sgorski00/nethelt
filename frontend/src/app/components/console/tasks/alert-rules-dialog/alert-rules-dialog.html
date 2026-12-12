@@ -1,0 +1,120 @@
+<div class="dialog">
+  <h2 class="centered">Alert rules of task #{{ data.task.id }}</h2>
+  <p>You get a notification when a rule starts firing and when it is back to normal.</p>
+
+  @if (rules().length > 0) {
+    <details class="collapsible" [open]="rules().length <= COLLAPSE_ABOVE">
+      <summary>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        Rules ({{ rules().length }})
+        @if (firingCount() > 0) {
+          <span class="badge danger">{{ firingCount() }} firing</span>
+        }
+      </summary>
+      <ul class="alert-rules">
+        @for (rule of rules(); track rule.id) {
+          <li class="alert-rule" [class.editing]="rule.id === editedRuleId()">
+            <div class="alert-rule-header">
+              <span>{{ describeCondition(rule) }}</span>
+              @if (!rule.isEnabled) {
+                <span class="badge neutral">Disabled</span>
+              } @else if (rule.state === AlertRuleState.FIRING) {
+                <span class="badge danger">Firing</span>
+              } @else {
+                <span class="badge success">OK</span>
+              }
+            </div>
+            <div class="alert-rule-actions">
+              <button type="button" class="action-button" (click)="edit(rule)">
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
+              <button
+                type="button"
+                class="action-button"
+                [class.danger]="rule.isEnabled"
+                [class.success]="!rule.isEnabled"
+                (click)="toggle(rule)"
+              >
+                @if (rule.isEnabled) {
+                  <i class="fa-solid fa-ban"></i> Disable
+                } @else {
+                  <i class="fa-solid fa-play"></i> Enable
+                }
+              </button>
+              <button type="button" class="action-button danger" (click)="delete(rule)">
+                <i class="fa-solid fa-trash"></i> Delete
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </details>
+  } @else {
+    <p>No alert rules yet.</p>
+  }
+
+  <details class="collapsible" [open]="rules().length === 0 || editedRuleId() !== null">
+    <summary>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      {{ editedRuleId() !== null ? 'Edit rule' : 'New rule' }}
+    </summary>
+    <form class="form" [formGroup]="ruleForm" (ngSubmit)="submit()">
+      @if (editedRuleId() === null) {
+        <div class="alert-rule-presets">
+          @for (preset of presets; track preset.label) {
+            <button type="button" class="action-button" (click)="applyPreset(preset)">
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="form-group">
+        <label for="conditionType">Condition</label>
+        <select id="conditionType" formControlName="conditionType">
+          @for (type of conditionTypes; track type) {
+            <option [value]="type">{{ ALERT_CONDITION_LABELS[type] }}</option>
+          }
+        </select>
+      </div>
+
+      @if (parameters().count) {
+        <div class="form-group">
+          <label for="count">Failed checks in a row</label>
+          <input id="count" type="number" min="1" max="100" formControlName="count" />
+        </div>
+      }
+
+      @if (parameters().threshold; as unit) {
+        <div class="form-group">
+          <label for="threshold">{{
+            unit === 'ms' ? 'Average above (ms)' : 'Loss above (%)'
+          }}</label>
+          <input id="threshold" type="number" min="0" formControlName="threshold" />
+        </div>
+      }
+
+      @if (parameters().minutes) {
+        <div class="form-group">
+          <label for="minutes">Minutes</label>
+          <input id="minutes" type="number" min="1" max="1440" formControlName="minutes" />
+        </div>
+      }
+
+      <div class="form-actions">
+        @if (editedRuleId() !== null) {
+          <button type="button" (click)="cancelEdit()">Cancel</button>
+        }
+        <button type="submit">{{ editedRuleId() !== null ? 'Save' : 'Add rule' }}</button>
+      </div>
+    </form>
+  </details>
+
+  @if (errorMessage()) {
+    <p class="error-message centered">{{ errorMessage() }}</p>
+  }
+
+  <div class="form-actions">
+    <button type="button" (click)="close()">Close</button>
+  </div>
+</div>

@@ -107,6 +107,31 @@
       <p class="error-message">Could not load metrics. Check the selected range and try again.</p>
     }
 
+    @if (scopedActiveAlerts().length > 0) {
+      <section class="metrics-section">
+        <h3>
+          Active alerts
+          <small><a routerLink="../alerts" [queryParams]="{ active: true }">history</a></small>
+        </h3>
+        <div class="table-wrapper">
+          <table>
+            <tbody>
+              @for (alert of scopedActiveAlerts(); track alert.id) {
+                <tr>
+                  <td>
+                    <span class="badge danger">since {{ alert.firedAt | date: 'HH:mm' }}</span>
+                  </td>
+                  <td>{{ alert.deviceName }}</td>
+                  <td>#{{ alert.taskId }} {{ TASK_TYPE_LABELS[alert.taskType] }}</td>
+                  <td>{{ alert.condition }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
     @if (metrics(); as data) {
       @if (data.summary.total > 0) {
         <div class="metrics-kpis">

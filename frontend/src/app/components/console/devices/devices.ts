@@ -13,6 +13,8 @@ import { Pagination } from '../../shared/pagination/pagination';
 import { RouterLink } from '@angular/router';
 import { validateIpRangeFilter } from '../../../shared/validators/ip-range-filter.validator';
 import { FiltersPanel } from '../../shared/filters-panel/filters-panel';
+import { AlertsService } from '../../../services/alerts-service';
+import { countByKey } from '../../../models/alerts/alert-response';
 
 @Component({
   selector: 'app-device',
@@ -23,12 +25,19 @@ import { FiltersPanel } from '../../shared/filters-panel/filters-panel';
 export class Devices {
   private readonly deviceService = inject(DeviceService);
   private readonly dialog = inject(Dialog);
+  private readonly alertsService = inject(AlertsService);
 
   protected readonly deviceTypes = Object.values(DeviceType);
   protected readonly DEVICE_TYPE_LABELS = DEVICE_TYPE_LABELS;
   protected readonly pageSizes = [6, 9, 12, 18, 36, 72];
 
   protected readonly errorMessage = signal('');
+  private readonly activeAlerts = toSignal(this.alertsService.getActiveAlerts(), {
+    initialValue: [],
+  });
+  protected readonly activeAlertsByDevice = computed(() =>
+    countByKey(this.activeAlerts(), (alert) => alert.deviceId),
+  );
   protected readonly message = signal('');
 
   private readonly reload = signal(0);
