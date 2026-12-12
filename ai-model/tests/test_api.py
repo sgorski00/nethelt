@@ -109,6 +109,18 @@ def test_local_server_answers_like_lambda(artifact, unused_port):
     assert len(body["results"]) == 3
 
 
+def test_local_server_reads_chunked_body(artifact, unused_port):
+    threading.Thread(target=serve, args=(artifact, API_KEY, unused_port), daemon=True).start()
+    url = f"http://127.0.0.1:{unused_port}/predict"
+    chunks = [chunk.encode() for chunk in json.dumps(predict_request()).partition(",")]
+    request = urllib.request.Request(url, data=iter(chunks), headers={"X-Api-Key": API_KEY})
+
+    with wait_for_server(lambda: urllib.request.urlopen(request, timeout=5)) as answer:
+        body = json.loads(answer.read())
+
+    assert len(body["results"]) == 3
+
+
 @pytest.fixture
 def unused_port():
     with socket.socket() as s:

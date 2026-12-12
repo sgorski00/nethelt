@@ -87,12 +87,11 @@ def serve(artifact: ModelArtifact, api_key: str, port: int) -> None:
             self._answer()
 
         def _answer(self):
-            length = int(self.headers.get("Content-Length") or 0)
             event = {
                 "rawPath": self.path,
                 "headers": dict(self.headers),
                 "requestContext": {"http": {"method": self.command}},
-                "body": self.rfile.read(length).decode(),
+                "body": self._read_body().decode(),
             }
             try:
                 result = handle(event, artifact, api_key)
@@ -106,6 +105,20 @@ def serve(artifact: ModelArtifact, api_key: str, port: int) -> None:
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _read_body(self) -> bytes:
+            if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+                return self._read_chunked_body()
+            return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+
+        def _read_chunked_body(self) -> bytes:
+            chunks = []
+            while size := int(self.rfile.readline().split(b";")[0], 16):
+                chunks.append(self.rfile.read(size))
+                self.rfile.readline()
+            while self.rfile.readline() not in (b"\r\n", b"\n", b""):
+                pass
+            return b"".join(chunks)
 
     server = HTTPServer(("0.0.0.0", port), RequestHandler)
     print(f"Model {artifact.version} listening on port {port}", flush=True)

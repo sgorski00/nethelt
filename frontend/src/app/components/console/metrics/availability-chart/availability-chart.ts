@@ -3,7 +3,7 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
 import { AvailabilityPointResponse } from '../../../../models/metrics/metrics-response';
 import { ThemeService } from '../../../../services/theme-service';
-import { CHART_GRID, chartThemeOptions, readChartColors } from '../metrics-chart';
+import { CHART_GRID, chartThemeOptions, fillBuckets, readChartColors } from '../metrics-chart';
 
 @Component({
   selector: 'app-availability-chart',
@@ -36,7 +36,7 @@ export class AvailabilityChart {
   };
 
   protected readonly data = computed<EChartsCoreOption>(() => {
-    const buckets = this.allBuckets();
+    const buckets = fillBuckets(this.points(), this.from(), this.to(), this.bucketSeconds());
     // The colors come from CSS tokens, so recompute them whenever the theme changes
     this.themeService.theme();
     const colors = readChartColors();
@@ -58,19 +58,4 @@ export class AvailabilityChart {
       ],
     };
   });
-
-  private allBuckets(): [number, AvailabilityPointResponse | undefined][] {
-    const bucketMs = this.bucketSeconds() * 1000;
-    const byStart = new Map(this.points().map((p) => [Date.parse(p.bucketStart), p]));
-    const end = Date.parse(this.to());
-    const buckets: [number, AvailabilityPointResponse | undefined][] = [];
-    for (
-      let start = Math.floor(Date.parse(this.from()) / bucketMs) * bucketMs;
-      start < end;
-      start += bucketMs
-    ) {
-      buckets.push([start, byStart.get(start)]);
-    }
-    return buckets;
-  }
 }

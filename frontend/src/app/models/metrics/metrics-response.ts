@@ -30,8 +30,9 @@ export interface LatencyPointResponse {
   p95Ms: number | null;
 }
 
-export interface AiAnomalyPointResponse {
+export interface AiAnalysisPointResponse {
   bucketStart: string;
+  analysed: number;
   anomalies: number;
 }
 
@@ -62,6 +63,6 @@ export interface MetricsResponse {
   availability: AvailabilityPointResponse[];
   latency: LatencyPointResponse[];
   breakdown: TaskMetricsResponse[];
-  aiAnomalies: AiAnomalyPointResponse[];
+  aiAnalysis: AiAnalysisPointResponse[];
   recentAiAnomalies: AiAnomalyResponse[];
 }

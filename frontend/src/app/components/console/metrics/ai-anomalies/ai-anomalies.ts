@@ -1,10 +1,10 @@
 import { Component, input, output } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, PercentPipe } from '@angular/common';
 import { AiAnomalyResponse } from '../../../../models/metrics/metrics-response';
 
 @Component({
   selector: 'app-ai-anomalies',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, PercentPipe],
   templateUrl: './ai-anomalies.html',
   styleUrl: '../metrics-breakdown/metrics-breakdown.scss',
 })

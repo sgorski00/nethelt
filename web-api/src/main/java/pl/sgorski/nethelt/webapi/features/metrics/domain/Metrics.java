@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.anomaly.AiAnomaly;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.breakdown.TaskMetrics;
-import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AiAnomalyPoint;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AiAnalysisPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AvailabilityPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.LatencyPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.summary.MetricsSummary;
@@ -18,5 +18,5 @@ public record Metrics(
     List<AvailabilityPoint> availability,
     List<LatencyPoint> latency,
     List<TaskMetrics> breakdown,
-    List<AiAnomalyPoint> aiAnomalies,
+    List<AiAnalysisPoint> aiAnalysis,
     List<AiAnomaly> recentAiAnomalies) {}

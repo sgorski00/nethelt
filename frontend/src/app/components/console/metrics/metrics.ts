@@ -34,6 +34,7 @@ import {
 } from '../../../models/metrics/metrics-range';
 import { AvailabilityChart } from './availability-chart/availability-chart';
 import { LatencyChart } from './latency-chart/latency-chart';
+import { AiAnalysisChart } from './ai-analysis-chart/ai-analysis-chart';
 import { MetricsBreakdown } from './metrics-breakdown/metrics-breakdown';
 import { AiAnomalies } from './ai-anomalies/ai-anomalies';
 import { formatInterval, formatMs } from './metrics-chart';
@@ -61,6 +62,7 @@ const DEFAULT_RANGE = MetricsRange.LAST_DAY;
     DecimalPipe,
     AvailabilityChart,
     LatencyChart,
+    AiAnalysisChart,
     MetricsBreakdown,
     AiAnomalies,
   ],

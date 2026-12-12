@@ -14,7 +14,7 @@
         <td data-label="Device">{{ row.deviceName }}</td>
         <td data-label="Task">#{{ row.taskId }} Ping</td>
         <td data-label="Anomaly score">
-          {{ row.score !== null ? (row.score | number: '1.2-2') : '-' }}
+          {{ row.score !== null ? (row.score | percent: '1.0-0') : '-' }}
         </td>
       </tr>
     }

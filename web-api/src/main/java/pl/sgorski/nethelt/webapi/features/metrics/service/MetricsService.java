@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.Metrics;
-import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AiAnomalyPoint;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AiAnalysisPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AvailabilityPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.LatencyPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.AiAnalysisBucketStats;
@@ -83,7 +83,7 @@ public class MetricsService {
         toAvailability(byBucket, bucket),
         toLatency(byBucket, bucket),
         byTask,
-        toAiAnomalies(aiByBucket, bucket),
+        toAiAnalysis(aiByBucket, bucket),
         recentAiAnomalies);
   }
 
@@ -139,12 +139,13 @@ public class MetricsService {
         .toList();
   }
 
-  /** Only the buckets with at least one anomaly, the chart marks them. */
-  private static List<AiAnomalyPoint> toAiAnomalies(
+  private static List<AiAnalysisPoint> toAiAnalysis(
       List<AiAnalysisBucketStats> rows, Duration bucket) {
     return rows.stream()
-        .filter(row -> row.anomalies() > 0)
-        .map(row -> new AiAnomalyPoint(bucketStart(row.bucket(), bucket), row.anomalies()))
+        .map(
+            row ->
+                new AiAnalysisPoint(
+                    bucketStart(row.bucket(), bucket), row.analysed(), row.anomalies()))
         .toList();
   }
 

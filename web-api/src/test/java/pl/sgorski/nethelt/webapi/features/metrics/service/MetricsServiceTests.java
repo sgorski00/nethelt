@@ -67,7 +67,7 @@ public class MetricsServiceTests {
     assertTrue(metrics.breakdown().isEmpty());
     assertEquals(0, metrics.summary().aiAnalysedWindows());
     assertEquals(0, metrics.summary().aiAnomalies());
-    assertTrue(metrics.aiAnomalies().isEmpty());
+    assertTrue(metrics.aiAnalysis().isEmpty());
     assertTrue(metrics.recentAiAnomalies().isEmpty());
   }
 
@@ -114,7 +114,7 @@ public class MetricsServiceTests {
   }
 
   @Test
-  void getMetrics_shouldMarkOnlyBucketsWithAiAnomalies() {
+  void getMetrics_shouldAggregateAiAnalysis() {
     var bucket = FROM.getEpochSecond() / 30;
     var anomaly = new AiAnomaly(1L, "Router", 3L, FROM.plusSeconds(60), 0.9);
     when(metricsRepository.findAiAnalysisStatsByBucket(1L, null, null, null, FROM, TO, 30L))
@@ -130,9 +130,14 @@ public class MetricsServiceTests {
 
     assertEquals(2, metrics.summary().aiAnalysedWindows());
     assertEquals(1, metrics.summary().aiAnomalies());
-    assertEquals(1, metrics.aiAnomalies().size());
-    assertEquals(FROM.plusSeconds(60), metrics.aiAnomalies().getFirst().bucketStart());
-    assertEquals(1, metrics.aiAnomalies().getFirst().anomalies());
+    assertEquals(2, metrics.aiAnalysis().size());
+    var first = metrics.aiAnalysis().getFirst();
+    assertEquals(FROM, first.bucketStart());
+    assertEquals(1, first.analysed());
+    assertEquals(0, first.anomalies());
+    var second = metrics.aiAnalysis().get(1);
+    assertEquals(FROM.plusSeconds(60), second.bucketStart());
+    assertEquals(1, second.anomalies());
     assertEquals(List.of(anomaly), metrics.recentAiAnomalies());
   }
 }
