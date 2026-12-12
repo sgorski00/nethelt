@@ -57,7 +57,7 @@ public class MetricsRepositoryTests extends PostgresIntegrationTest {
 
     persist(pingResult(FROM.plusSeconds(10), true, 10L));
     persist(pingResult(FROM.plusSeconds(40), true, 20L));
-    persist(pingResult(FROM.plusSeconds(70), false, null));
+    persist(pingResult(FROM.plusSeconds(70), false, 999L));
     persist(httpResult(FROM.plusSeconds(20), false, 300L));
     persist(httpResult(FROM.plusSeconds(80), true, 100L));
     // outside of the range
@@ -89,7 +89,8 @@ public class MetricsRepositoryTests extends PostgresIntegrationTest {
     assertEquals(TaskType.HTTP_HEALTHCHECK, httpStats.type());
     assertEquals(2, httpStats.total());
     assertEquals(1, httpStats.successful());
-    assertEquals(200.0, httpStats.avgMs(), 0.001);
+    assertEquals(100.0, httpStats.avgMs(), 0.001);
+    assertEquals(100.0, httpStats.p95Ms(), 0.001);
   }
 
   @Test

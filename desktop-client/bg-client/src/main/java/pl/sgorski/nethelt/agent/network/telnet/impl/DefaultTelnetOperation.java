@@ -43,7 +43,7 @@ public final class DefaultTelnetOperation implements TelnetOperation {
             ? "Port " + configuration.port() + " is open in device " + task.deviceId()
             : "Port " + configuration.port() + " is closed in device " + task.deviceId();
     log.info("Telnet check for device with id: {},result: {}", task.deviceId(), message);
-    return new TelnetResult(task.id(), true, message, responseTime, isPortOpen);
+    return new TelnetResult(task.id(), isPortOpen, message, responseTime, isPortOpen);
   }
 
   private boolean checkIfPortIsOpen(MonitoringTask task) {

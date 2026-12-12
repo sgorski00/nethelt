@@ -51,7 +51,7 @@ public class DefaultTelnetOperationTests {
     var result = telnetOperation.execute(task);
 
     assertSame(1L, result.getTaskId());
-    assertTrue(result.isSuccess());
+    assertFalse(result.isSuccess());
     assertFalse(result.isPortOpen());
     assertTrue(result.getResponseTimeMs() >= 0);
     assertEquals("Port 80 is closed in device 1", result.getMessage());
@@ -66,7 +66,7 @@ public class DefaultTelnetOperationTests {
     var result = telnetOperation.execute(task);
 
     assertSame(1L, result.getTaskId());
-    assertTrue(result.isSuccess());
+    assertFalse(result.isSuccess());
     assertFalse(result.isPortOpen());
     assertTrue(result.getResponseTimeMs() >= 0);
     assertEquals("Port 80 is closed in device 1", result.getMessage());
@@ -81,7 +81,7 @@ public class DefaultTelnetOperationTests {
     var result = telnetOperation.execute(task);
 
     assertSame(1L, result.getTaskId());
-    assertTrue(result.isSuccess());
+    assertFalse(result.isSuccess());
     assertFalse(result.isPortOpen());
     assertTrue(result.getResponseTimeMs() >= 0);
     assertEquals("Port 80 is closed in device 1", result.getMessage());

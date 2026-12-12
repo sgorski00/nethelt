@@ -12,4 +12,9 @@ public abstract class MonitoringResultExtension {
   @Getter
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
+
+  /** Whether the type-specific data agrees with a successful check. */
+  public boolean confirmsSuccess() {
+    return true;
+  }
 }

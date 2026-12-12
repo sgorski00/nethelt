@@ -57,7 +57,8 @@ public class MonitoringResult {
       MonitoringResultExtension extension) {
     this.task = task;
     this.executedAt = executedAt;
-    this.success = success;
+    // Older agents send a closed telnet port as a successful check
+    this.success = success && extension.confirmsSuccess();
     this.message = message;
     this.responseTimeMs = responseTimeMs;
     this.extension = extension;
