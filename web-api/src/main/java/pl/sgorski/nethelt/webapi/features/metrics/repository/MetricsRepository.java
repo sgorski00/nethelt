@@ -52,8 +52,8 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
                t.type,
                COUNT(r),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
-               CAST(AVG(r.responseTimeMs) AS Double),
-               CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY r.responseTimeMs) AS Double))
+               CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double),
+               CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
       """
           + SCOPE
           + """
@@ -74,8 +74,8 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
                t.type,
                COUNT(r),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
-               CAST(AVG(r.responseTimeMs) AS Double),
-               CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY r.responseTimeMs) AS Double))
+               CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double),
+               CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
       """
           + SCOPE
           + """
@@ -102,7 +102,7 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
                COUNT(r),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) * 100.0 / COUNT(r) AS Double) AS uptime,
-               CAST(AVG(r.responseTimeMs) AS Double))
+               CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
       """
           + SCOPE
           + """

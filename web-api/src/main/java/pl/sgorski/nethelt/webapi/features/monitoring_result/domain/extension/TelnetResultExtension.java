@@ -21,4 +21,9 @@ public class TelnetResultExtension extends MonitoringResultExtension {
     super();
     this.portOpen = portOpen;
   }
+
+  @Override
+  public boolean confirmsSuccess() {
+    return portOpen;
+  }
 }
