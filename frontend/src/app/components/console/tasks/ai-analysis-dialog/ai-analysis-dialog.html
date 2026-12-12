@@ -1,0 +1,49 @@
+<div class="dialog">
+  <h2 class="centered">AI analysis of task #{{ data.task.id }}</h2>
+  <form class="form" [formGroup]="aiAnalysisForm" (ngSubmit)="submit()">
+    <p>
+      The AI model checks the pings of this device minute by minute and compares them with the
+      device's own norm: its usual response time, how much it changes and its usual packet loss.
+    </p>
+    <ul class="ai-analysis-rules">
+      <li>A minute without any answer is an anomaly at once.</li>
+      <li>
+        Other unusual minutes, like slow answers or lost pings, become an anomaly only when 3–4 of
+        them come in a row, so a single slow ping does not raise an alarm.
+      </li>
+      <li>
+        The norm is learned from the device history. For the first 15 minutes only clear problems
+        are found, until 24 hours of history the model is more careful, after that the selected
+        sensitivity is used.
+      </li>
+      <li>Each minute is checked about 2 minutes after it ends.</li>
+    </ul>
+    <p>Ping results are sent to the AI model only while the analysis is on.</p>
+
+    <label class="ai-analysis-toggle">
+      <input type="checkbox" formControlName="enabled" />
+      Analyse this task with AI
+    </label>
+
+    <fieldset class="ai-analysis-sensitivity" [disabled]="!aiAnalysisForm.controls.enabled.value">
+      <legend>Sensitivity</legend>
+      @for (sensitivity of sensitivities; track sensitivity) {
+        <label>
+          <input type="radio" formControlName="sensitivity" [value]="sensitivity" />
+          <span>
+            <strong>{{ AI_SENSITIVITY_LABELS[sensitivity] }}</strong>
+            <small>{{ AI_SENSITIVITY_DESCRIPTIONS[sensitivity] }}</small>
+          </span>
+        </label>
+      }
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit">Save</button>
+    </div>
+    @if (errorMessage()) {
+      <p class="error-message centered">{{ errorMessage() }}</p>
+    }
+  </form>
+</div>

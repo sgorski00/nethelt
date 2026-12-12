@@ -1,4 +1,5 @@
 import { TaskType } from './task-type';
+import { AiSensitivity } from './ai-sensitivity';
 import {
   HttpHealthcheckTaskConfigurationResponse,
   PingTaskConfigurationResponse,
@@ -9,6 +10,8 @@ export interface MonitoringTaskResponse {
   id: number;
   interval: string;
   isEnabled: boolean;
+  aiAnalysisEnabled: boolean;
+  aiSensitivity: AiSensitivity;
   createdAt: string;
   updatedAt: string;
 }

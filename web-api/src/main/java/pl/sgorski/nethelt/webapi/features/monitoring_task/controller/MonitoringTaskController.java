@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskAiAnalysisRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskCreateRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskUpdateRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.response.MonitoringTaskResponse;
@@ -79,6 +80,26 @@ public class MonitoringTaskController {
       @PathVariable("deviceId") Long deviceId,
       @PathVariable("taskId") Long taskId) {
     var task = monitoringTaskService.disableMonitoringTask(networkId, deviceId, taskId);
+    return ResponseEntity.ok(monitoringTaskMapper.toResponse(task));
+  }
+
+  @PatchMapping("/{taskId}/ai-analysis/enable")
+  public ResponseEntity<MonitoringTaskResponse> enableAiAnalysis(
+      @P("networkId") @PathVariable("networkId") Long networkId,
+      @PathVariable("deviceId") Long deviceId,
+      @PathVariable("taskId") Long taskId,
+      @RequestBody @Valid MonitoringTaskAiAnalysisRequest request) {
+    var command = monitoringTaskMapper.toCommand(request);
+    var task = monitoringTaskService.enableAiAnalysis(networkId, deviceId, taskId, command);
+    return ResponseEntity.ok(monitoringTaskMapper.toResponse(task));
+  }
+
+  @PatchMapping("/{taskId}/ai-analysis/disable")
+  public ResponseEntity<MonitoringTaskResponse> disableAiAnalysis(
+      @P("networkId") @PathVariable("networkId") Long networkId,
+      @PathVariable("deviceId") Long deviceId,
+      @PathVariable("taskId") Long taskId) {
+    var task = monitoringTaskService.disableAiAnalysis(networkId, deviceId, taskId);
     return ResponseEntity.ok(monitoringTaskMapper.toResponse(task));
   }
 

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
 import pl.sgorski.nethelt.webapi.features.device.service.DeviceService;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskAiAnalysisCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskCreateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskUpdateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.repository.MonitoringTaskRepository;
@@ -80,6 +81,24 @@ public class MonitoringTaskService {
       Long networkId, Long deviceId, Long monitoringTaskId) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
     monitoringTask.disable();
+    return monitoringTask;
+  }
+
+  @Transactional
+  public MonitoringTask enableAiAnalysis(
+      Long networkId,
+      Long deviceId,
+      Long monitoringTaskId,
+      MonitoringTaskAiAnalysisCommand command) {
+    var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
+    monitoringTask.enableAiAnalysis(command.sensitivity());
+    return monitoringTask;
+  }
+
+  @Transactional
+  public MonitoringTask disableAiAnalysis(Long networkId, Long deviceId, Long monitoringTaskId) {
+    var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
+    monitoringTask.disableAiAnalysis();
     return monitoringTask;
   }
 

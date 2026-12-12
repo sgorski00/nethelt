@@ -47,7 +47,7 @@ public class AiAnalysisInputServiceTests extends PostgresIntegrationTest {
     router =
         TestDeviceFactory.createDevice(network, "Router", "10.0.0.1", DeviceType.NETWORK_DEVICE);
     ping = task(TaskType.PING, true);
-    persist(user, network, router, ping, task(TaskType.PING, false), task(TaskType.TELNET, true));
+    persist(user, network, router, ping, task(TaskType.PING, false), task(TaskType.TELNET, false));
     ping.enableAiAnalysis(AiSensitivity.HIGH);
   }
 

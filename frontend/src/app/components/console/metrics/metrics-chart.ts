@@ -77,3 +77,24 @@ export function formatInterval(seconds: number): string {
   if (seconds % 60 === 0) return `${seconds / 60} min`;
   return `${seconds} s`;
 }
+
+/** Every bucket of the range with its point, so empty buckets are drawn as zero. */
+export function fillBuckets<T extends { bucketStart: string }>(
+  points: T[],
+  from: string,
+  to: string,
+  bucketSeconds: number,
+): [number, T | undefined][] {
+  const bucketMs = bucketSeconds * 1000;
+  const byStart = new Map(points.map((p) => [Date.parse(p.bucketStart), p]));
+  const end = Date.parse(to);
+  const buckets: [number, T | undefined][] = [];
+  for (
+    let start = Math.floor(Date.parse(from) / bucketMs) * bucketMs;
+    start < end;
+    start += bucketMs
+  ) {
+    buckets.push([start, byStart.get(start)]);
+  }
+  return buckets;
+}

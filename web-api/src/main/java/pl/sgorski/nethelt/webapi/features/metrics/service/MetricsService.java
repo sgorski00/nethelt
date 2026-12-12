@@ -8,8 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.Metrics;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AiAnalysisPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.AvailabilityPoint;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.series.LatencyPoint;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.AiAnalysisBucketStats;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.BucketStats;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.TypeStats;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.summary.LatencyStats;
@@ -22,6 +24,7 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
 public class MetricsService {
 
   static final int BREAKDOWN_LIMIT = 10;
+  static final int RECENT_AI_ANOMALIES_LIMIT = 10;
 
   /** Roughly how many points a chart should get, whatever the range. */
   private static final int TARGET_POINTS = 120;
@@ -65,15 +68,23 @@ public class MetricsService {
     var byTask =
         metricsRepository.findStatsByTask(
             networkId, deviceId, taskId, type, from, to, BREAKDOWN_LIMIT);
+    var aiByBucket =
+        metricsRepository.findAiAnalysisStatsByBucket(
+            networkId, deviceId, taskId, type, from, to, bucket.toSeconds());
+    var recentAiAnomalies =
+        metricsRepository.findRecentAiAnomalies(
+            networkId, deviceId, taskId, type, from, to, RECENT_AI_ANOMALIES_LIMIT);
 
     return new Metrics(
         from,
         to,
         bucket,
-        toSummary(byType),
+        toSummary(byType, aiByBucket),
         toAvailability(byBucket, bucket),
         toLatency(byBucket, bucket),
-        byTask);
+        byTask,
+        toAiAnalysis(aiByBucket, bucket),
+        recentAiAnomalies);
   }
 
   /** Picks the smallest bucket that keeps the chart at most around {@link #TARGET_POINTS}. */
@@ -85,7 +96,8 @@ public class MetricsService {
         .orElse(BUCKETS.getLast());
   }
 
-  private static MetricsSummary toSummary(List<TypeStats> rows) {
+  private static MetricsSummary toSummary(
+      List<TypeStats> rows, List<AiAnalysisBucketStats> aiRows) {
     var total = rows.stream().mapToLong(TypeStats::total).sum();
     var successful = rows.stream().mapToLong(TypeStats::successful).sum();
     var uptimePercent = total > 0 ? successful * 100.0 / total : null;
@@ -93,7 +105,16 @@ public class MetricsService {
         rows.stream()
             .map(row -> new LatencyStats(row.type(), row.total(), row.avgMs(), row.p95Ms()))
             .toList();
-    return new MetricsSummary(total, successful, total - successful, uptimePercent, latency);
+    var aiAnalysedWindows = aiRows.stream().mapToLong(AiAnalysisBucketStats::analysed).sum();
+    var aiAnomalies = aiRows.stream().mapToLong(AiAnalysisBucketStats::anomalies).sum();
+    return new MetricsSummary(
+        total,
+        successful,
+        total - successful,
+        uptimePercent,
+        latency,
+        aiAnalysedWindows,
+        aiAnomalies);
   }
 
   /** Availability does not depend on the task type, so the rows of one bucket are summed. */
@@ -118,7 +139,21 @@ public class MetricsService {
         .toList();
   }
 
+  private static List<AiAnalysisPoint> toAiAnalysis(
+      List<AiAnalysisBucketStats> rows, Duration bucket) {
+    return rows.stream()
+        .map(
+            row ->
+                new AiAnalysisPoint(
+                    bucketStart(row.bucket(), bucket), row.analysed(), row.anomalies()))
+        .toList();
+  }
+
   private static Instant bucketStart(BucketStats row, Duration bucket) {
-    return Instant.ofEpochSecond(row.bucket() * bucket.toSeconds());
+    return bucketStart(row.bucket(), bucket);
+  }
+
+  private static Instant bucketStart(long bucketNumber, Duration bucket) {
+    return Instant.ofEpochSecond(bucketNumber * bucket.toSeconds());
   }
 }

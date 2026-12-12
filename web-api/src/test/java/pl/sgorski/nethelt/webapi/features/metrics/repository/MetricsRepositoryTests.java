@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.AiAnalysisResult;
+import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.BaselineStatus;
 import pl.sgorski.nethelt.webapi.features.device.domain.Device;
 import pl.sgorski.nethelt.webapi.features.device.domain.DeviceType;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.TypeStats;
@@ -61,6 +63,11 @@ public class MetricsRepositoryTests extends PostgresIntegrationTest {
     // outside of the range
     persist(pingResult(TO, true, 999L));
     persist(pingResult(FROM.minusSeconds(1), true, 999L));
+    persist(aiResult(FROM, false));
+    persist(aiResult(FROM.plusSeconds(60), true));
+    persist(aiResult(FROM.plusSeconds(120), true));
+    // outside of the range
+    persist(aiResult(TO, true));
     entityManager.flush();
   }
 
@@ -128,6 +135,51 @@ public class MetricsRepositoryTests extends PostgresIntegrationTest {
     assertEquals(http.getId(), task.taskId());
     assertEquals("Server", task.deviceName());
     assertEquals(50.0, task.uptimePercent(), 0.001);
+  }
+
+  @Test
+  void findAiAnalysisStatsByBucket_shouldCountWindowsAndAnomaliesPerBucket() {
+    var stats =
+        metricsRepository.findAiAnalysisStatsByBucket(
+            network.getId(), null, null, null, FROM, TO, 120);
+
+    assertEquals(2, stats.size());
+    assertEquals(FROM.getEpochSecond() / 120, stats.get(0).bucket());
+    assertEquals(2, stats.get(0).analysed());
+    assertEquals(1, stats.get(0).anomalies());
+    assertEquals(1, stats.get(1).analysed());
+    assertEquals(1, stats.get(1).anomalies());
+  }
+
+  @Test
+  void findAiAnalysisStatsByBucket_shouldNarrowScope_whenFiltersGiven() {
+    var byOtherTask =
+        metricsRepository.findAiAnalysisStatsByBucket(
+            network.getId(), null, http.getId(), null, FROM, TO, 60);
+    var otherNetwork =
+        metricsRepository.findAiAnalysisStatsByBucket(
+            network.getId() + 1, null, null, null, FROM, TO, 60);
+
+    assertTrue(byOtherTask.isEmpty());
+    assertTrue(otherNetwork.isEmpty());
+  }
+
+  @Test
+  void findRecentAiAnomalies_shouldReturnNewestAnomaliesFirst() {
+    var anomalies =
+        metricsRepository.findRecentAiAnomalies(network.getId(), null, null, null, FROM, TO, 1);
+
+    assertEquals(1, anomalies.size());
+    var anomaly = anomalies.getFirst();
+    assertEquals(FROM.plusSeconds(120), anomaly.windowStart());
+    assertEquals(ping.getId(), anomaly.taskId());
+    assertEquals(router.getId(), anomaly.deviceId());
+    assertEquals("Router", anomaly.deviceName());
+  }
+
+  private AiAnalysisResult aiResult(Instant windowStart, boolean anomaly) {
+    return new AiAnalysisResult(
+        ping, windowStart, anomaly ? 0.9 : 0.1, anomaly, BaselineStatus.READY, "test");
   }
 
   private MonitoringResult pingResult(

@@ -118,14 +118,32 @@
           </div>
           <div class="metrics-kpi">
             <span class="metrics-kpi-label">Checks</span>
-            <span class="metrics-kpi-value">{{ data.summary.total }}</span>
+            <span class="metrics-kpi-value">{{ data.summary.total | number }}</span>
           </div>
           <div class="metrics-kpi">
             <span class="metrics-kpi-label">Failures</span>
             <span class="metrics-kpi-value" [class.metrics-kpi-danger]="data.summary.failed > 0">
-              {{ data.summary.failed }}
+              {{ data.summary.failed | number }}
             </span>
           </div>
+          @if (data.summary.aiAnalysedWindows > 0) {
+            <div
+              class="metrics-kpi"
+              title="Minutes in which the AI found the pings unusual for the device, compared with its own norm. Each minute is checked about 2 minutes after it ends."
+            >
+              <span class="metrics-kpi-label">Detected anomalies</span>
+              <span
+                class="metrics-kpi-value"
+                [class.metrics-kpi-danger]="data.summary.aiAnomalies > 0"
+              >
+                {{ data.summary.aiAnomalies | number }}
+              </span>
+              <span class="metrics-kpi-hint">
+                in {{ data.summary.aiAnalysedWindows | number }}
+                {{ data.summary.aiAnalysedWindows === 1 ? 'minute' : 'minutes' }} checked by AI
+              </span>
+            </div>
+          }
           @for (latency of data.summary.latency; track latency.type) {
             <div class="metrics-kpi">
               <span class="metrics-kpi-label">{{ TASK_TYPE_LABELS[latency.type] }} latency</span>
@@ -158,13 +176,32 @@
           }
         </section>
 
+        @if (data.summary.aiAnalysedWindows > 0) {
+          <section class="metrics-section">
+            <h3>
+              AI analysis
+              <small>(minutes checked per {{ formatInterval(data.bucketSeconds) }})</small>
+            </h3>
+            <app-ai-analysis-chart
+              [points]="data.aiAnalysis"
+              [from]="data.from"
+              [to]="data.to"
+              [bucketSeconds]="data.bucketSeconds"
+            />
+          </section>
+        }
+
+        @if (data.recentAiAnomalies.length > 0) {
+          <section class="metrics-section">
+            <h3>Recently detected anomalies</h3>
+            <app-ai-anomalies [rows]="data.recentAiAnomalies" (taskSelect)="onTaskSelect($event)" />
+          </section>
+        }
+
         @if (selectedTaskId() === undefined && data.breakdown.length > 0) {
           <section class="metrics-section">
             <h3>Tasks with the lowest uptime</h3>
-            <app-metrics-breakdown
-              [rows]="data.breakdown"
-              (taskSelect)="onBreakdownSelect($event)"
-            />
+            <app-metrics-breakdown [rows]="data.breakdown" (taskSelect)="onTaskSelect($event)" />
           </section>
         }
       } @else {

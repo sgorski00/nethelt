@@ -8,6 +8,8 @@ import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { TASK_TYPE_LABELS, TaskType } from '../../../models/tasks/task-type';
 import { UpdateTask } from './update-task/update-task';
+import { AiAnalysisDialog } from './ai-analysis-dialog/ai-analysis-dialog';
+import { AI_SENSITIVITY_LABELS } from '../../../models/tasks/ai-sensitivity';
 import {
   HttpHealthcheckMonitoringTaskResponse,
   MonitoringTaskResponse,
@@ -30,6 +32,7 @@ export class Tasks {
 
   protected readonly TASK_TYPE_LABELS = TASK_TYPE_LABELS;
   protected readonly TaskType = TaskType;
+  protected readonly AI_SENSITIVITY_LABELS = AI_SENSITIVITY_LABELS;
 
   private readonly reload = signal(0);
   protected readonly message = signal('');
@@ -79,6 +82,22 @@ export class Tasks {
     dialogRef.closed.subscribe((updated) => {
       if (updated) {
         this.message.set('Task updated successfully.');
+        this.reload.update((v) => v + 1);
+      }
+    });
+  }
+
+  protected openAiAnalysisDialog(task: PingMonitoringTaskResponse) {
+    const dialogRef = this.dialog.open(AiAnalysisDialog, {
+      data: {
+        deviceId: this.selectedDeviceId(),
+        task: task,
+      },
+    });
+
+    dialogRef.closed.subscribe((saved) => {
+      if (saved) {
+        this.message.set('AI analysis settings saved successfully.');
         this.reload.update((v) => v + 1);
       }
     });

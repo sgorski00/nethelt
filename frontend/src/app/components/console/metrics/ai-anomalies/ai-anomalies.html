@@ -1,0 +1,22 @@
+<table class="breakdown-table">
+  <thead>
+    <tr>
+      <th>Minute</th>
+      <th>Device</th>
+      <th>Task</th>
+      <th>Anomaly score</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.taskId + row.windowStart) {
+      <tr (click)="taskSelect.emit(row)" title="Show metrics of this task">
+        <td data-label="Minute">{{ row.windowStart | date: 'yyyy-MM-dd HH:mm' }}</td>
+        <td data-label="Device">{{ row.deviceName }}</td>
+        <td data-label="Task">#{{ row.taskId }} Ping</td>
+        <td data-label="Anomaly score">
+          {{ row.score !== null ? (row.score | percent: '1.0-0') : '-' }}
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
