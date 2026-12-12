@@ -24,7 +24,7 @@ public class AiAnalysisInputService {
 
   /**
    * A window is analysed this long after it ends. The agent sends each result right after the
-   * check, so later results  are left out of the analysis.
+   * check, so later results are left out of the analysis.
    */
   static final Duration LATE_RESULTS_GRACE = Duration.ofSeconds(15);
 
