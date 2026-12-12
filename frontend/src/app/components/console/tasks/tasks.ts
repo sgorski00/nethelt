@@ -9,6 +9,9 @@ import { DatePipe } from '@angular/common';
 import { TASK_TYPE_LABELS, TaskType } from '../../../models/tasks/task-type';
 import { UpdateTask } from './update-task/update-task';
 import { AiAnalysisDialog } from './ai-analysis-dialog/ai-analysis-dialog';
+import { AlertRulesDialog } from './alert-rules-dialog/alert-rules-dialog';
+import { AlertsService } from '../../../services/alerts-service';
+import { countByKey } from '../../../models/alerts/alert-response';
 import { AI_SENSITIVITY_LABELS } from '../../../models/tasks/ai-sensitivity';
 import {
   HttpHealthcheckMonitoringTaskResponse,
@@ -29,6 +32,7 @@ export class Tasks {
   private readonly deviceService = inject(DeviceService);
   private readonly tasksService = inject(MonitoringTasksService);
   private readonly dialog = inject(Dialog);
+  private readonly alertsService = inject(AlertsService);
 
   protected readonly TASK_TYPE_LABELS = TASK_TYPE_LABELS;
   protected readonly TaskType = TaskType;
@@ -49,6 +53,14 @@ export class Tasks {
       switchMap(({ deviceId }) => (deviceId !== '' ? this.tasksService.getTasks(deviceId) : [])),
     ),
     { initialValue: [] },
+  );
+
+  private readonly activeAlerts = toSignal(
+    toObservable(this.reload).pipe(switchMap(() => this.alertsService.getActiveAlerts())),
+    { initialValue: [] },
+  );
+  protected readonly activeAlertsByTask = computed(() =>
+    countByKey(this.activeAlerts(), (alert) => alert.taskId),
   );
 
   protected openCreateDialog() {
@@ -101,6 +113,12 @@ export class Tasks {
         this.reload.update((v) => v + 1);
       }
     });
+  }
+
+  protected openAlertRulesDialog(task: MonitoringTaskResponse & { type: TaskType }) {
+    this.dialog
+      .open(AlertRulesDialog, { data: { deviceId: this.selectedDeviceId(), task } })
+      .closed.subscribe(() => this.reload.update((v) => v + 1));
   }
 
   protected disable(id: number) {

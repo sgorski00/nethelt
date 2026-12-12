@@ -1,13 +1,14 @@
 import { Component, computed, DOCUMENT, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FiltersPanel } from '../../shared/filters-panel/filters-panel';
 import {
   catchError,
   defer,
   EMPTY,
   finalize,
+  forkJoin,
   fromEvent,
   interval,
   map,
@@ -20,6 +21,8 @@ import {
 import { DeviceService } from '../../../services/device-service';
 import { MonitoringTasksService } from '../../../services/monitoring-tasks-service';
 import { MetricsService } from '../../../services/metrics-service';
+import { AlertsService } from '../../../services/alerts-service';
+import { AlertResponse } from '../../../models/alerts/alert-response';
 import { TASK_TYPE_LABELS, TaskType } from '../../../models/tasks/task-type';
 import {
   AiAnomalyResponse,
@@ -60,6 +63,8 @@ const DEFAULT_RANGE = MetricsRange.LAST_DAY;
   imports: [
     FiltersPanel,
     DecimalPipe,
+    DatePipe,
+    RouterLink,
     AvailabilityChart,
     LatencyChart,
     AiAnalysisChart,
@@ -76,6 +81,7 @@ export class Metrics {
   private readonly deviceService = inject(DeviceService);
   private readonly tasksService = inject(MonitoringTasksService);
   private readonly metricsService = inject(MetricsService);
+  private readonly alertsService = inject(AlertsService);
 
   protected readonly TASK_TYPE_LABELS = TASK_TYPE_LABELS;
   protected readonly METRICS_RANGE_LABELS = METRICS_RANGE_LABELS;
@@ -113,6 +119,14 @@ export class Metrics {
   );
 
   protected readonly metrics = signal<MetricsResponse | undefined>(undefined);
+  private readonly activeAlerts = signal<AlertResponse[]>([]);
+  protected readonly scopedActiveAlerts = computed(() =>
+    this.activeAlerts().filter(
+      (alert) =>
+        (this.selectedDeviceId() === undefined || alert.deviceId === this.selectedDeviceId()) &&
+        (this.selectedTaskId() === undefined || alert.taskId === this.selectedTaskId()),
+    ),
+  );
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   private readonly lastUpdatedAt = signal<number | null>(null);
@@ -223,12 +237,17 @@ export class Metrics {
   private fetch(query: MetricsQuery): Observable<MetricsResponse> {
     return defer(() => {
       this.loading.set(true);
-      return this.metricsService.getMetrics(this.toFilters(query)).pipe(
-        tap((metrics) => {
+      return forkJoin({
+        metrics: this.metricsService.getMetrics(this.toFilters(query)),
+        alerts: this.alertsService.getActiveAlerts(),
+      }).pipe(
+        tap(({ metrics, alerts }) => {
           this.metrics.set(metrics);
+          this.activeAlerts.set(alerts);
           this.error.set(false);
           this.lastUpdatedAt.set(Date.now());
         }),
+        map(({ metrics }) => metrics),
         catchError(() => {
           this.error.set(true);
           return EMPTY;

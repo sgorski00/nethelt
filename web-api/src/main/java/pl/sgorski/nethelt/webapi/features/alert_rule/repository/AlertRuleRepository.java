@@ -17,6 +17,19 @@ public interface AlertRuleRepository extends JpaRepository<AlertRule, Long> {
 
   Optional<AlertRule> findByTaskAndId(MonitoringTask task, Long alertRuleId);
 
+  @Query(
+      """
+      SELECT COUNT(r) > 0 FROM AlertRule r
+      WHERE r.task = :#{#rule.task}
+        AND r.conditionType = :#{#rule.conditionType}
+        AND ((r.count IS NULL AND :#{#rule.count} IS NULL) OR r.count = :#{#rule.count})
+        AND ((r.threshold IS NULL AND :#{#rule.threshold} IS NULL)
+             OR r.threshold = :#{#rule.threshold})
+        AND ((r.minutes IS NULL AND :#{#rule.minutes} IS NULL) OR r.minutes = :#{#rule.minutes})
+        AND (:#{#rule.id} IS NULL OR r.id <> :#{#rule.id})
+      """)
+  boolean existsSameAs(@Param("rule") AlertRule rule);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT r FROM AlertRule r WHERE r.id = :id")
   Optional<AlertRule> findByIdForUpdate(@Param("id") Long id);

@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.exception.domain.alert_rule.AlertRuleAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.alert_rule.AlertRuleNotFoundException;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRule;
 import pl.sgorski.nethelt.webapi.features.alert_rule.dto.command.AlertRuleCommand;
@@ -34,6 +35,7 @@ public class AlertRuleService {
       Long networkId, Long deviceId, Long taskId, AlertRuleCommand command) {
     var task = monitoringTaskService.getMonitoringTask(networkId, deviceId, taskId);
     var alertRule = new AlertRule(task, command.conditionType(), command.parameters());
+    requireUnique(alertRule);
     return alertRuleRepository.save(alertRule);
   }
 
@@ -42,7 +44,14 @@ public class AlertRuleService {
       Long networkId, Long deviceId, Long taskId, Long alertRuleId, AlertRuleCommand command) {
     var alertRule = getAlertRule(networkId, deviceId, taskId, alertRuleId);
     alertRule.update(command.conditionType(), command.parameters());
+    requireUnique(alertRule);
     return alertRule;
+  }
+
+  private void requireUnique(AlertRule alertRule) {
+    if (alertRuleRepository.existsSameAs(alertRule)) {
+      throw new AlertRuleAlreadyExistsException();
+    }
   }
 
   @Transactional
