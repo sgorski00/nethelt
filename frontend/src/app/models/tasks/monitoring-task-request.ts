@@ -15,4 +15,5 @@ export interface MonitoringTaskUpdateRequest {
 
 export interface MonitoringTaskAiAnalysisRequest {
   sensitivity: AiSensitivity;
+  notifyOnAnomaly: boolean;
 }

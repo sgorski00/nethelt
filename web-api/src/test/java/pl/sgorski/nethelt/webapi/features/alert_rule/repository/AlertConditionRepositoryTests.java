@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.AiAnalysisResult;
+import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.BaselineStatus;
 import pl.sgorski.nethelt.webapi.features.device.domain.DeviceType;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.domain.MonitoringResult;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.domain.extension.PingResultExtension;
@@ -44,6 +46,9 @@ public class AlertConditionRepositoryTests extends PostgresIntegrationTest {
     persist(result(NOW.minusSeconds(200), true, 30L));
     persist(result(NOW.minusSeconds(100), false, 999L));
     persist(result(NOW.minusSeconds(50), false, 999L));
+    persist(aiResult(NOW.minusSeconds(180), true));
+    persist(aiResult(NOW.minusSeconds(120), false));
+    persist(aiResult(NOW.minusSeconds(60), true));
     entityManager.flush();
   }
 
@@ -83,6 +88,17 @@ public class AlertConditionRepositoryTests extends PostgresIntegrationTest {
     assertEquals(NOW.minusSeconds(50), alertConditionRepository.findLastExecutedAt(ping.getId()));
     assertEquals(
         NOW.minusSeconds(200), alertConditionRepository.findLastSuccessfulExecutedAt(ping.getId()));
+  }
+
+  @Test
+  void findLatestAiAnomalyFlags_shouldReturnNewestWindowFirst() {
+    assertEquals(
+        List.of(true, false), alertConditionRepository.findLatestAiAnomalyFlags(ping.getId(), 2));
+  }
+
+  private AiAnalysisResult aiResult(Instant windowStart, boolean anomaly) {
+    return new AiAnalysisResult(
+        ping, windowStart, anomaly ? 0.9 : 0.1, anomaly, BaselineStatus.READY, "test");
   }
 
   private MonitoringResult result(Instant executedAt, boolean success, @Nullable Long ms) {

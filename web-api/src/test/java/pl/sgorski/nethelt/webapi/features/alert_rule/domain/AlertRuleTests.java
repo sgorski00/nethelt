@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import pl.sgorski.nethelt.webapi.exception.domain.alert_rule.AlertRuleValidationFailedException;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.AiSensitivity;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
 import pl.sgorski.nethelt.webapi.utils.TestMonitoringTaskFactory;
@@ -142,5 +143,37 @@ public class AlertRuleTests {
             ping, AlertConditionType.RESPONSE_TIME_ABOVE, new AlertRuleParameters(null, 200.0, 5));
 
     assertEquals("average response time above 200 ms in the last 5 min", rule.describe());
+  }
+
+  @Test
+  void constructor_shouldThrowException_whenAiAnomalyWithoutAiAnalysis() {
+    assertThrows(
+        AlertRuleValidationFailedException.class,
+        () ->
+            new AlertRule(
+                ping, AlertConditionType.AI_ANOMALY, new AlertRuleParameters(null, null, null)));
+  }
+
+  @Test
+  void constructor_shouldIgnoreParameters_whenAiAnomaly() {
+    ping.enableAiAnalysis(AiSensitivity.MEDIUM);
+
+    var rule =
+        new AlertRule(ping, AlertConditionType.AI_ANOMALY, new AlertRuleParameters(5, 10.0, 5));
+
+    assertNull(rule.getCount());
+    assertNull(rule.getMinutes());
+    assertEquals("anomaly found by AI", rule.describe());
+  }
+
+  @Test
+  void isActive_shouldBeFalse_whenAiAnalysisTurnedOffForAiRule() {
+    ping.enableAiAnalysis(AiSensitivity.MEDIUM);
+    var rule =
+        new AlertRule(ping, AlertConditionType.AI_ANOMALY, new AlertRuleParameters(3, null, null));
+
+    ping.disableAiAnalysis();
+
+    assertFalse(rule.isActive());
   }
 }

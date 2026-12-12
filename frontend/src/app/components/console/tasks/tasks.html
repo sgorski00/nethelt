@@ -186,19 +186,21 @@
                 </button>
               }
 
-              @if (task.isEnabled) {
-                <button type="button" class="action-button danger" (click)="disable(task.id)">
-                  <i class="fa-solid fa-ban"></i> Disable
-                </button>
-              } @else {
-                <button type="button" class="action-button success" (click)="enable(task.id)">
-                  <i class="fa-solid fa-play"></i> Enable
-                </button>
-              }
+              <div class="card-actions-row">
+                @if (task.isEnabled) {
+                  <button type="button" class="action-button danger" (click)="disable(task.id)">
+                    <i class="fa-solid fa-ban"></i> Disable
+                  </button>
+                } @else {
+                  <button type="button" class="action-button success" (click)="enable(task.id)">
+                    <i class="fa-solid fa-play"></i> Enable
+                  </button>
+                }
 
-              <button type="button" class="action-button danger" (click)="delete(task)">
-                <i class="fa-solid fa-trash"></i> Delete
-              </button>
+                <button type="button" class="action-button danger" (click)="delete(task)">
+                  <i class="fa-solid fa-trash"></i> Delete
+                </button>
+              </div>
             </div>
           </div>
         }

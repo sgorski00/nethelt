@@ -22,8 +22,11 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.repository.MonitoringT
 @RequiredArgsConstructor
 public class AiAnalysisInputService {
 
-  /** A window is analysed one minute after it ends, results sent by the agent late still count. */
-  static final Duration LATE_RESULTS_GRACE = Duration.ofMinutes(1);
+  /**
+   * A window is analysed this long after it ends. The agent sends each result right after the
+   * check, so later results  are left out of the analysis.
+   */
+  static final Duration LATE_RESULTS_GRACE = Duration.ofSeconds(15);
 
   /** After a pause only the last hour is analysed. */
   static final Duration MAX_CATCH_UP = Duration.ofHours(1);
@@ -44,7 +47,7 @@ public class AiAnalysisInputService {
 
   @Transactional(readOnly = true)
   public List<TaskAnalysisInput> collect(Instant now) {
-    var until = now.truncatedTo(ChronoUnit.MINUTES).minus(LATE_RESULTS_GRACE);
+    var until = now.minus(LATE_RESULTS_GRACE).truncatedTo(ChronoUnit.MINUTES);
     return monitoringTaskRepository.findAllWithAiAnalysisEnabled(TaskType.PING).stream()
         .map(task -> collect(task, until))
         .flatMap(Optional::stream)

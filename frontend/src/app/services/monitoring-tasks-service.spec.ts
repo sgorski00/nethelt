@@ -26,10 +26,12 @@ describe('MonitoringTasksService', () => {
   afterEach(() => httpMock.verify());
 
   it('enables AI analysis with the selected sensitivity', () => {
-    service.enableAiAnalysis(5, 7, { sensitivity: AiSensitivity.HIGH }).subscribe();
+    service
+      .enableAiAnalysis(5, 7, { sensitivity: AiSensitivity.HIGH, notifyOnAnomaly: true })
+      .subscribe();
 
     const req = httpMock.expectOne({ method: 'PATCH', url: `${tasksUrl}/7/ai-analysis/enable` });
-    expect(req.request.body).toEqual({ sensitivity: AiSensitivity.HIGH });
+    expect(req.request.body).toEqual({ sensitivity: AiSensitivity.HIGH, notifyOnAnomaly: true });
     req.flush({});
   });
 

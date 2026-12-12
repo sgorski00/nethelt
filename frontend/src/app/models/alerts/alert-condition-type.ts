@@ -6,6 +6,7 @@ export enum AlertConditionType {
   PACKET_LOSS_ABOVE = 'PACKET_LOSS_ABOVE',
   NO_SUCCESS_FOR = 'NO_SUCCESS_FOR',
   NO_DATA_FOR = 'NO_DATA_FOR',
+  AI_ANOMALY = 'AI_ANOMALY',
 }
 
 export const ALERT_CONDITION_LABELS: Record<AlertConditionType, string> = {
@@ -14,6 +15,7 @@ export const ALERT_CONDITION_LABELS: Record<AlertConditionType, string> = {
   [AlertConditionType.PACKET_LOSS_ABOVE]: 'Packet loss',
   [AlertConditionType.NO_SUCCESS_FOR]: 'Device down',
   [AlertConditionType.NO_DATA_FOR]: 'No results',
+  [AlertConditionType.AI_ANOMALY]: 'AI anomaly',
 };
 
 /** Which parameters a condition type uses, the API rejects the rest as unused. */
@@ -26,12 +28,16 @@ export const ALERT_CONDITION_PARAMETERS: Record<
   [AlertConditionType.PACKET_LOSS_ABOVE]: { threshold: '%', minutes: true },
   [AlertConditionType.NO_SUCCESS_FOR]: { minutes: true },
   [AlertConditionType.NO_DATA_FOR]: { minutes: true },
+  [AlertConditionType.AI_ANOMALY]: {},
 };
 
-export function conditionTypesFor(taskType: TaskType): AlertConditionType[] {
-  return Object.values(AlertConditionType).filter(
-    (type) => type !== AlertConditionType.PACKET_LOSS_ABOVE || taskType === TaskType.PING,
-  );
+export function conditionTypesFor(task: { type: TaskType }): AlertConditionType[] {
+  return Object.values(AlertConditionType).filter((type) => {
+    if (type === AlertConditionType.PACKET_LOSS_ABOVE) return task.type === TaskType.PING;
+    // Managed by the notification switch of the AI analysis
+    if (type === AlertConditionType.AI_ANOMALY) return false;
+    return true;
+  });
 }
 
 export interface AlertRulePreset {
@@ -82,5 +88,7 @@ export function describeCondition(rule: {
       return `no successful check for ${rule.minutes} min`;
     case AlertConditionType.NO_DATA_FOR:
       return `no results for ${rule.minutes} min`;
+    case AlertConditionType.AI_ANOMALY:
+      return 'anomaly found by AI';
   }
 }

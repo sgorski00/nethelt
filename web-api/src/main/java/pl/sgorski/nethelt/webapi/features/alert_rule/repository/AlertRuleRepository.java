@@ -15,6 +15,9 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 public interface AlertRuleRepository extends JpaRepository<AlertRule, Long> {
   List<AlertRule> findAllByTaskOrderById(MonitoringTask task);
 
+  Optional<AlertRule> findFirstByTaskIdAndConditionType(
+      Long taskId, AlertConditionType conditionType);
+
   Optional<AlertRule> findByTaskAndId(MonitoringTask task, Long alertRuleId);
 
   @Query(

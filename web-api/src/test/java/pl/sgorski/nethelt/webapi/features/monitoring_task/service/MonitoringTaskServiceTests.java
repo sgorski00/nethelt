@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import pl.sgorski.nethelt.webapi.exception.domain.ai_analysis.AiAnalysisNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskValidationFailedException;
@@ -24,6 +25,7 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.Monitoring
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskUpdateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.HttpHealthcheckTaskConfigurationCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.PingTaskConfigurationCommand;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.event.AiAnalysisEnabledEvent;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.repository.MonitoringTaskRepository;
 import pl.sgorski.nethelt.webapi.utils.TestDeviceFactory;
 import pl.sgorski.nethelt.webapi.utils.TestMonitoringTaskFactory;
@@ -34,6 +36,7 @@ public class MonitoringTaskServiceTests {
   @Mock private MonitoringTaskRepository monitoringTaskRepository;
   @Mock private MonitoringTaskConfigurationService monitoringTaskConfigurationService;
   @Mock private DeviceService deviceService;
+  @Mock private ApplicationEventPublisher eventPublisher;
   @InjectMocks private MonitoringTaskService monitoringTaskService;
 
   @Test
@@ -281,11 +284,12 @@ public class MonitoringTaskServiceTests {
 
     var result =
         monitoringTaskService.enableAiAnalysis(
-            1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW));
+            1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW, true));
 
     assertTrue(monitoringTask.isAiAnalysisEnabled());
     assertEquals(AiSensitivity.LOW, monitoringTask.getAiSensitivity());
     assertSame(monitoringTask, result);
+    verify(eventPublisher).publishEvent(new AiAnalysisEnabledEvent(monitoringTask.getId(), true));
   }
 
   @Test
@@ -301,7 +305,7 @@ public class MonitoringTaskServiceTests {
         AiAnalysisNotAllowedException.class,
         () ->
             monitoringTaskService.enableAiAnalysis(
-                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW)));
+                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW, true)));
   }
 
   @Test
@@ -314,7 +318,7 @@ public class MonitoringTaskServiceTests {
         MonitoringTaskNotFoundException.class,
         () ->
             monitoringTaskService.enableAiAnalysis(
-                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW)));
+                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW, true)));
   }
 
   @Test

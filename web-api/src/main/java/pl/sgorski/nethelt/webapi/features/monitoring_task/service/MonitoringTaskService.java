@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
@@ -13,6 +14,7 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskAiAnalysisCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskCreateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskUpdateCommand;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.event.AiAnalysisEnabledEvent;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.repository.MonitoringTaskRepository;
 
 @Service
@@ -22,11 +24,18 @@ public class MonitoringTaskService {
   private final MonitoringTaskRepository monitoringTaskRepository;
   private final MonitoringTaskConfigurationService monitoringTaskConfigurationService;
   private final DeviceService deviceService;
+  private final ApplicationEventPublisher eventPublisher;
 
   public MonitoringTask getMonitoringTask(Long networkId, Long deviceId, Long monitoringTaskId) {
     var device = deviceService.getDevice(networkId, deviceId);
     return monitoringTaskRepository
         .findByDeviceAndId(device, monitoringTaskId)
+        .orElseThrow(MonitoringTaskNotFoundException::new);
+  }
+
+  public MonitoringTask getMonitoringTask(Long monitoringTaskId) {
+    return monitoringTaskRepository
+        .findById(monitoringTaskId)
         .orElseThrow(MonitoringTaskNotFoundException::new);
   }
 
@@ -92,6 +101,8 @@ public class MonitoringTaskService {
       MonitoringTaskAiAnalysisCommand command) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
     monitoringTask.enableAiAnalysis(command.sensitivity());
+    eventPublisher.publishEvent(
+        new AiAnalysisEnabledEvent(monitoringTask.getId(), command.notifyOnAnomaly()));
     return monitoringTask;
   }
 

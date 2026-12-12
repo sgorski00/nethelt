@@ -20,6 +20,7 @@ import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRule;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRuleParameters;
 import pl.sgorski.nethelt.webapi.features.alert_rule.dto.command.AlertRuleCommand;
 import pl.sgorski.nethelt.webapi.features.alert_rule.repository.AlertRuleRepository;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.AiSensitivity;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.service.MonitoringTaskService;
@@ -143,5 +144,37 @@ public class AlertRuleServiceTests {
     assertThrows(
         AlertRuleAlreadyExistsException.class,
         () -> alertRuleService.updateAlertRule(1L, 2L, 3L, 4L, command));
+  }
+
+  @Test
+  void setAiAnomalyNotifications_shouldCreateRule_whenTaskHasNone() {
+    task.enableAiAnalysis(AiSensitivity.MEDIUM);
+    when(alertRuleRepository.findFirstByTaskIdAndConditionType(7L, AlertConditionType.AI_ANOMALY))
+        .thenReturn(Optional.empty());
+    when(monitoringTaskService.getMonitoringTask(7L)).thenReturn(task);
+    when(alertRuleRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    alertRuleService.setAiAnomalyNotifications(7L, true);
+
+    verify(alertRuleRepository)
+        .save(
+            argThat(
+                (AlertRule rule) ->
+                    rule.getConditionType() == AlertConditionType.AI_ANOMALY && rule.isEnabled()));
+  }
+
+  @Test
+  void setAiAnomalyNotifications_shouldDisableExistingRule() {
+    task.enableAiAnalysis(AiSensitivity.MEDIUM);
+    var rule =
+        new AlertRule(
+            task, AlertConditionType.AI_ANOMALY, new AlertRuleParameters(null, null, null));
+    when(alertRuleRepository.findFirstByTaskIdAndConditionType(7L, AlertConditionType.AI_ANOMALY))
+        .thenReturn(Optional.of(rule));
+
+    alertRuleService.setAiAnomalyNotifications(7L, false);
+
+    assertFalse(rule.isEnabled());
+    verify(alertRuleRepository, never()).save(any());
   }
 }

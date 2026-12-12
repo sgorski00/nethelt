@@ -1,6 +1,7 @@
 package pl.sgorski.nethelt.webapi.features.ai_analysis.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.time.Instant;
@@ -13,10 +14,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.AiAnalysisResult;
 import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.BaselineStatus;
 import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.PingWindow;
 import pl.sgorski.nethelt.webapi.features.ai_analysis.domain.TaskAnalysisInput;
+import pl.sgorski.nethelt.webapi.features.ai_analysis.dto.event.AiAnalysisResultsAddedEvent;
 import pl.sgorski.nethelt.webapi.features.ai_analysis.repository.AiAnalysisResultRepository;
 import pl.sgorski.nethelt.webapi.features.device.domain.DeviceType;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.AiSensitivity;
@@ -31,6 +34,7 @@ public class AiAnalysisResultServiceTests {
 
   @Mock private AiAnalysisResultRepository aiAnalysisResultRepository;
   @Mock private MonitoringTaskRepository monitoringTaskRepository;
+  @Mock private ApplicationEventPublisher eventPublisher;
   @InjectMocks private AiAnalysisResultService aiAnalysisResultService;
 
   @Test
@@ -64,6 +68,7 @@ public class AiAnalysisResultServiceTests {
     assertTrue(entity.isAnomaly());
     assertEquals(BaselineStatus.LEARNING, entity.getBaselineStatus());
     assertEquals("v1", entity.getModelVersion());
+    verify(eventPublisher).publishEvent(any(AiAnalysisResultsAddedEvent.class));
   }
 
   private static PredictResultResponse result(

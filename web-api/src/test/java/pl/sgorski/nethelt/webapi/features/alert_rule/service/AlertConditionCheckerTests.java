@@ -18,6 +18,7 @@ import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRule;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.AlertRuleParameters;
 import pl.sgorski.nethelt.webapi.features.alert_rule.domain.ResultCounts;
 import pl.sgorski.nethelt.webapi.features.alert_rule.repository.AlertConditionRepository;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.AiSensitivity;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
 import pl.sgorski.nethelt.webapi.utils.TestMonitoringTaskFactory;
@@ -109,5 +110,17 @@ public class AlertConditionCheckerTests {
   private AlertRule rule(
       AlertConditionType type, Integer count, Double threshold, Integer minutes) {
     return new AlertRule(task, type, new AlertRuleParameters(count, threshold, minutes));
+  }
+
+  @Test
+  void aiAnomaly_shouldBreach_whenLatestWindowIsAnomaly() {
+    task.enableAiAnalysis(AiSensitivity.MEDIUM);
+    var rule = rule(AlertConditionType.AI_ANOMALY, null, null, null);
+    when(alertConditionRepository.findLatestAiAnomalyFlags(7L, 1))
+        .thenReturn(List.of(true), List.of(false), List.of());
+
+    assertTrue(alertConditionChecker.check(rule, NOW).breached());
+    assertFalse(alertConditionChecker.check(rule, NOW).breached());
+    assertFalse(alertConditionChecker.check(rule, NOW).breached());
   }
 }
