@@ -44,6 +44,10 @@ public class AlertRule {
   @Column(nullable = false)
   private boolean isEnabled = true;
 
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private AlertRuleState state = AlertRuleState.OK;
+
   @CreationTimestamp
   @Column(nullable = false)
   private Instant createdAt;
@@ -95,6 +99,44 @@ public class AlertRule {
 
   public void disable() {
     this.isEnabled = false;
+  }
+
+  public boolean isActive() {
+    return isEnabled && task.isEnabled();
+  }
+
+  public boolean fire() {
+    if (state == AlertRuleState.FIRING) return false;
+    state = AlertRuleState.FIRING;
+    return true;
+  }
+
+  public boolean resolve() {
+    if (state == AlertRuleState.OK) return false;
+    state = AlertRuleState.OK;
+    return true;
+  }
+
+  public String describe() {
+    return switch (conditionType) {
+      case CONSECUTIVE_FAILURES -> count + " failed checks in a row";
+      case RESPONSE_TIME_ABOVE ->
+          "average response time above "
+              + format(threshold)
+              + " ms in the last "
+              + minutes
+              + " min";
+      case PACKET_LOSS_ABOVE ->
+          "packet loss above " + format(threshold) + " % in the last " + minutes + " min";
+      case NO_SUCCESS_FOR -> "no successful check for " + minutes + " min";
+      case NO_DATA_FOR -> "no results for " + minutes + " min";
+    };
+  }
+
+  private static String format(@Nullable Double value) {
+    return value != null && value % 1 == 0
+        ? String.valueOf(value.longValue())
+        : String.valueOf(value);
   }
 
   private static int requireMinutes(@Nullable Integer minutes) {

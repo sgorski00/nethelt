@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_result.MonitoringResultValidationFailedException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
@@ -25,6 +26,7 @@ import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.Monitori
 import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.MonitoringResultBatchItemCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.extension.PingResultExtensionCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.extension.TelnetResultExtensionCommand;
+import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.event.MonitoringResultsAddedEvent;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.repository.MonitoringResultRepository;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
@@ -37,11 +39,12 @@ public class MonitoringResultServiceTests {
   @Mock private MonitoringResultRepository monitoringResultRepository;
   @Mock private MonitoringResultExtensionService monitoringResultExtensionService;
   @Mock private MonitoringTaskService taskService;
+  @Mock private ApplicationEventPublisher eventPublisher;
   @InjectMocks private MonitoringResultService monitoringResultService;
 
   @Test
   void addMonitoringResultIfAbsent_shouldSaveResult_whenTaskInNetwork() {
-    var task = TestMonitoringTaskFactory.createTask();
+    var task = createTask(1L);
     var executedAt = Instant.parse("2026-11-04T12:00:00.123456Z");
     var extensionCommand = new PingResultExtensionCommand();
     var extension = new PingResultExtension();
@@ -60,6 +63,7 @@ public class MonitoringResultServiceTests {
     assertEquals("OK", result.getMessage());
     assertEquals(12L, result.getResponseTimeMs());
     assertSame(extension, result.getExtension());
+    verify(eventPublisher).publishEvent(new MonitoringResultsAddedEvent(Set.of(1L)));
   }
 
   @Test
@@ -96,7 +100,7 @@ public class MonitoringResultServiceTests {
 
   @Test
   void addMonitoringResultIfAbsent_shouldTruncateExecutedAtToMicros() {
-    var task = TestMonitoringTaskFactory.createTask();
+    var task = createTask(1L);
     var extensionCommand = new PingResultExtensionCommand();
     var command =
         new MonitoringResultAddCommand(
@@ -134,6 +138,7 @@ public class MonitoringResultServiceTests {
                         && results.get(0).getExecutedAt().equals(first.result().executedAt())
                         && results.get(1).getExecutedAt().equals(second.result().executedAt())
                         && results.get(0).getTask() == task));
+    verify(eventPublisher).publishEvent(new MonitoringResultsAddedEvent(Set.of(1L)));
   }
 
   @Test
