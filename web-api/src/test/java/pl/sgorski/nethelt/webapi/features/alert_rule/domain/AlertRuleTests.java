@@ -111,4 +111,36 @@ public class AlertRuleTests {
 
     assertTrue(rule.isEnabled());
   }
+
+  @Test
+  void fireAndResolve_shouldReportOnlyStateChanges() {
+    var rule =
+        new AlertRule(ping, AlertConditionType.NO_DATA_FOR, new AlertRuleParameters(null, null, 5));
+
+    assertTrue(rule.fire());
+    assertFalse(rule.fire());
+    assertEquals(AlertRuleState.FIRING, rule.getState());
+    assertTrue(rule.resolve());
+    assertFalse(rule.resolve());
+    assertEquals(AlertRuleState.OK, rule.getState());
+  }
+
+  @Test
+  void isActive_shouldBeFalse_whenTaskDisabled() {
+    var rule =
+        new AlertRule(ping, AlertConditionType.NO_DATA_FOR, new AlertRuleParameters(null, null, 5));
+
+    ping.disable();
+
+    assertFalse(rule.isActive());
+  }
+
+  @Test
+  void describe_shouldDescribeCondition() {
+    var rule =
+        new AlertRule(
+            ping, AlertConditionType.RESPONSE_TIME_ABOVE, new AlertRuleParameters(null, 200.0, 5));
+
+    assertEquals("average response time above 200 ms in the last 5 min", rule.describe());
+  }
 }

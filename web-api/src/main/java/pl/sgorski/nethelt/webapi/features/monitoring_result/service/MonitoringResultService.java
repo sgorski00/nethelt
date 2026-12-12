@@ -6,11 +6,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import pl.sgorski.nethelt.webapi.features.monitoring_result.domain.MonitoringRes
 import pl.sgorski.nethelt.webapi.features.monitoring_result.domain.MonitoringResultKey;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.MonitoringResultAddCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.command.MonitoringResultBatchItemCommand;
+import pl.sgorski.nethelt.webapi.features.monitoring_result.dto.event.MonitoringResultsAddedEvent;
 import pl.sgorski.nethelt.webapi.features.monitoring_result.repository.MonitoringResultRepository;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.service.MonitoringTaskService;
@@ -34,6 +37,7 @@ public class MonitoringResultService {
   private final MonitoringResultRepository monitoringResultRepository;
   private final MonitoringResultExtensionService monitoringResultExtensionService;
   private final MonitoringTaskService taskService;
+  private final ApplicationEventPublisher eventPublisher;
 
   public MonitoringResult getMonitoringResult(
       Long networkId, Long deviceId, Long monitoringTaskId, Long monitoringResultId) {
@@ -61,7 +65,11 @@ public class MonitoringResultService {
     var result = createMonitoringResult(task, command);
     return monitoringResultRepository
         .findByTaskAndExecutedAt(task, result.getExecutedAt())
-        .orElseGet(() -> monitoringResultRepository.save(result));
+        .orElseGet(
+            () -> {
+              eventPublisher.publishEvent(new MonitoringResultsAddedEvent(Set.of(task.getId())));
+              return monitoringResultRepository.save(result);
+            });
   }
 
   @Transactional
@@ -75,6 +83,11 @@ public class MonitoringResultService {
     var newResults = skipDuplicates(validResults);
 
     monitoringResultRepository.saveAll(newResults);
+    if (!newResults.isEmpty()) {
+      var taskIds =
+          newResults.stream().map(result -> result.getTask().getId()).collect(Collectors.toSet());
+      eventPublisher.publishEvent(new MonitoringResultsAddedEvent(taskIds));
+    }
     return new MonitoringResultBatchSummary(
         newResults.size(),
         validResults.size() - newResults.size(),
