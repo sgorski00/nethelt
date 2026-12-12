@@ -67,6 +67,10 @@ public class AlertRule {
     if (conditionType == AlertConditionType.PACKET_LOSS_ABOVE && task.getType() != TaskType.PING) {
       throw new AlertRuleValidationFailedException("packet loss is available only for PING tasks");
     }
+    if (conditionType == AlertConditionType.AI_ANOMALY && !task.isAiAnalysisEnabled()) {
+      throw new AlertRuleValidationFailedException(
+          "AI anomaly rules need AI analysis enabled for the task");
+    }
     this.conditionType = conditionType;
     this.count = null;
     this.threshold = null;
@@ -90,6 +94,7 @@ public class AlertRule {
         this.minutes = requireMinutes(parameters.minutes());
       }
       case NO_SUCCESS_FOR, NO_DATA_FOR -> this.minutes = requireMinutes(parameters.minutes());
+      case AI_ANOMALY -> {}
     }
   }
 
@@ -102,7 +107,8 @@ public class AlertRule {
   }
 
   public boolean isActive() {
-    return isEnabled && task.isEnabled();
+    var hasData = conditionType != AlertConditionType.AI_ANOMALY || task.isAiAnalysisEnabled();
+    return isEnabled && task.isEnabled() && hasData;
   }
 
   public boolean fire() {
@@ -130,6 +136,7 @@ public class AlertRule {
           "packet loss above " + format(threshold) + " % in the last " + minutes + " min";
       case NO_SUCCESS_FOR -> "no successful check for " + minutes + " min";
       case NO_DATA_FOR -> "no results for " + minutes + " min";
+      case AI_ANOMALY -> "anomaly found by AI";
     };
   }
 

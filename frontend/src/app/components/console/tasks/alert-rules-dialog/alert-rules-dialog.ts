@@ -38,9 +38,10 @@ export class AlertRulesDialog {
 
   protected readonly ALERT_CONDITION_LABELS = ALERT_CONDITION_LABELS;
   protected readonly AlertRuleState = AlertRuleState;
+  protected readonly AlertConditionType = AlertConditionType;
   protected readonly COLLAPSE_ABOVE = 3;
   protected readonly describeCondition = describeCondition;
-  protected readonly conditionTypes = conditionTypesFor(this.data.task.type);
+  protected readonly conditionTypes = conditionTypesFor(this.data.task);
   protected readonly presets = ALERT_RULE_PRESETS.filter((preset) =>
     this.conditionTypes.includes(preset.conditionType),
   );

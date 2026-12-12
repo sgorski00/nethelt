@@ -39,6 +39,15 @@ public interface AlertConditionRepository extends Repository<MonitoringResult, L
       """)
   ResultCounts countResultsSince(@Param("taskId") Long taskId, @Param("from") Instant from);
 
+  @Query(
+      """
+      SELECT a.anomaly FROM AiAnalysisResult a
+      WHERE a.task.id = :taskId
+      ORDER BY a.windowStart DESC
+      LIMIT :limit
+      """)
+  List<Boolean> findLatestAiAnomalyFlags(@Param("taskId") Long taskId, @Param("limit") int limit);
+
   @Query("SELECT MAX(r.executedAt) FROM MonitoringResult r WHERE r.task.id = :taskId")
   @Nullable Instant findLastExecutedAt(@Param("taskId") Long taskId);
 

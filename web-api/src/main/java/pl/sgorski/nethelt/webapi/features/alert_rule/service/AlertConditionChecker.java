@@ -40,6 +40,10 @@ public class AlertConditionChecker {
       case NO_SUCCESS_FOR ->
           silence(rule, alertConditionRepository.findLastSuccessfulExecutedAt(taskId), now);
       case NO_DATA_FOR -> silence(rule, alertConditionRepository.findLastExecutedAt(taskId), now);
+      case AI_ANOMALY -> {
+        var latest = alertConditionRepository.findLatestAiAnomalyFlags(taskId, 1);
+        yield new AlertCheck(latest.contains(true), null);
+      }
     };
   }
 

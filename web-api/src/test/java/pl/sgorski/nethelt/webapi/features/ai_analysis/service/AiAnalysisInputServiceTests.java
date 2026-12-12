@@ -30,7 +30,7 @@ import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
 @Transactional
 public class AiAnalysisInputServiceTests extends PostgresIntegrationTest {
 
-  private static final Instant NOW = Instant.parse("2026-10-10T12:00:30Z");
+  private static final Instant NOW = Instant.parse("2026-10-10T11:59:20Z");
   // the window 11:59 is still open for late results, so 11:58 is the last one analysed
   private static final Instant UNTIL = Instant.parse("2026-10-10T11:59:00Z");
 

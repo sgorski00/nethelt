@@ -35,6 +35,11 @@ public class AlertEvaluationService {
         taskIds, AlertConditionType.RESULT_BASED);
   }
 
+  public List<Long> findRuleIdsToEvaluateOnAiResults(Collection<Long> taskIds) {
+    return alertRuleRepository.findIdsByTaskIdInAndConditionTypeIn(
+        taskIds, List.of(AlertConditionType.AI_ANOMALY));
+  }
+
   public List<Long> findRuleIdsToEvaluatePeriodically() {
     return alertRuleRepository.findIdsByConditionTypeInOrFiring(TIME_BASED);
   }

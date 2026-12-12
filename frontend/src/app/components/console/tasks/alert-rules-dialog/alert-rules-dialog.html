@@ -25,9 +25,11 @@
               }
             </div>
             <div class="alert-rule-actions">
-              <button type="button" class="action-button" (click)="edit(rule)">
-                <i class="fa-solid fa-pen"></i> Edit
-              </button>
+              @if (rule.conditionType !== AlertConditionType.AI_ANOMALY) {
+                <button type="button" class="action-button" (click)="edit(rule)">
+                  <i class="fa-solid fa-pen"></i> Edit
+                </button>
+              }
               <button
                 type="button"
                 class="action-button"

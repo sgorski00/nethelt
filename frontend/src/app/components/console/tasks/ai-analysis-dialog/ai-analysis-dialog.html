@@ -16,9 +16,13 @@
         are found, until 24 hours of history the model is more careful, after that the selected
         sensitivity is used.
       </li>
-      <li>Each minute is checked about 2 minutes after it ends.</li>
+      <li>Each minute is checked about 15 seconds after it ends.</li>
     </ul>
     <p>Ping results are sent to the AI model only while the analysis is on.</p>
+    <p>
+      With notifications on, you get an alert right after the model marks an anomaly and when the
+      device is back to normal. Fewer or more alerts are set with the sensitivity.
+    </p>
 
     <label class="ai-analysis-toggle">
       <input type="checkbox" formControlName="enabled" />
@@ -36,6 +40,13 @@
           </span>
         </label>
       }
+    </fieldset>
+
+    <fieldset class="ai-analysis-sensitivity" [disabled]="!aiAnalysisForm.controls.enabled.value">
+      <label class="ai-analysis-toggle">
+        <input type="checkbox" formControlName="notifyOnAnomaly" />
+        Notify me about detected anomalies
+      </label>
     </fieldset>
 
     <div class="form-actions">
