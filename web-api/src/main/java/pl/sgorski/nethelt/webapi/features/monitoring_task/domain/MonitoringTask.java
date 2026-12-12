@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+import pl.sgorski.nethelt.webapi.exception.domain.ai_analysis.AiAnalysisNotAllowedException;
 import pl.sgorski.nethelt.webapi.features.device.domain.Device;
 
 @Entity
@@ -77,6 +78,9 @@ public class MonitoringTask {
   }
 
   public void enableAiAnalysis(AiSensitivity sensitivity) {
+    if (type != TaskType.PING) {
+      throw new AiAnalysisNotAllowedException("AI analysis is available only for PING tasks");
+    }
     this.aiAnalysisEnabled = true;
     this.aiSensitivity = sensitivity;
   }

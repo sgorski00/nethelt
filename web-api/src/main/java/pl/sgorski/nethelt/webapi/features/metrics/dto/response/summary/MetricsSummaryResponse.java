@@ -8,4 +8,6 @@ public record MetricsSummaryResponse(
     long successful,
     long failed,
     @Nullable Double uptimePercent,
-    List<LatencyStatsResponse> latency) {}
+    List<LatencyStatsResponse> latency,
+    long aiAnalysedWindows,
+    long aiAnomalies) {}

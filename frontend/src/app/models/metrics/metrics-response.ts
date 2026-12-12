@@ -13,6 +13,8 @@ export interface MetricsSummaryResponse {
   failed: number;
   uptimePercent: number | null;
   latency: LatencyStatsResponse[];
+  aiAnalysedWindows: number;
+  aiAnomalies: number;
 }
 
 export interface AvailabilityPointResponse {
@@ -26,6 +28,19 @@ export interface LatencyPointResponse {
   type: TaskType;
   avgMs: number | null;
   p95Ms: number | null;
+}
+
+export interface AiAnomalyPointResponse {
+  bucketStart: string;
+  anomalies: number;
+}
+
+export interface AiAnomalyResponse {
+  deviceId: number;
+  deviceName: string;
+  taskId: number;
+  windowStart: string;
+  score: number | null;
 }
 
 export interface TaskMetricsResponse {
@@ -47,4 +62,6 @@ export interface MetricsResponse {
   availability: AvailabilityPointResponse[];
   latency: LatencyPointResponse[];
   breakdown: TaskMetricsResponse[];
+  aiAnomalies: AiAnomalyPointResponse[];
+  recentAiAnomalies: AiAnomalyResponse[];
 }

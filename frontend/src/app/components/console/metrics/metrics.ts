@@ -21,7 +21,11 @@ import { DeviceService } from '../../../services/device-service';
 import { MonitoringTasksService } from '../../../services/monitoring-tasks-service';
 import { MetricsService } from '../../../services/metrics-service';
 import { TASK_TYPE_LABELS, TaskType } from '../../../models/tasks/task-type';
-import { MetricsResponse, TaskMetricsResponse } from '../../../models/metrics/metrics-response';
+import {
+  AiAnomalyResponse,
+  MetricsResponse,
+  TaskMetricsResponse,
+} from '../../../models/metrics/metrics-response';
 import { MetricsFilters } from '../../../models/metrics/metrics-filters';
 import {
   METRICS_RANGE_LABELS,
@@ -31,6 +35,7 @@ import {
 import { AvailabilityChart } from './availability-chart/availability-chart';
 import { LatencyChart } from './latency-chart/latency-chart';
 import { MetricsBreakdown } from './metrics-breakdown/metrics-breakdown';
+import { AiAnomalies } from './ai-anomalies/ai-anomalies';
 import { formatInterval, formatMs } from './metrics-chart';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -51,7 +56,14 @@ const DEFAULT_RANGE = MetricsRange.LAST_DAY;
 
 @Component({
   selector: 'app-metrics',
-  imports: [FiltersPanel, DecimalPipe, AvailabilityChart, LatencyChart, MetricsBreakdown],
+  imports: [
+    FiltersPanel,
+    DecimalPipe,
+    AvailabilityChart,
+    LatencyChart,
+    MetricsBreakdown,
+    AiAnomalies,
+  ],
   templateUrl: './metrics.html',
   styleUrl: './metrics.scss',
 })
@@ -178,7 +190,7 @@ export class Metrics {
     this.selectedType.set(this.toOption(value, this.taskTypes));
   }
 
-  protected onBreakdownSelect(row: TaskMetricsResponse): void {
+  protected onTaskSelect(row: TaskMetricsResponse | AiAnomalyResponse): void {
     this.selectedDeviceId.set(row.deviceId);
     this.selectedTaskId.set(row.taskId);
     this.selectedType.set(undefined);

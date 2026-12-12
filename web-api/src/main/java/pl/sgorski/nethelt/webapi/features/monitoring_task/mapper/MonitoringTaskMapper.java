@@ -7,12 +7,14 @@ import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTaskC
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.configuration.HttpHealthcheckTaskConfiguration;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.configuration.PingTaskConfiguration;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.configuration.TelnetTaskConfiguration;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskAiAnalysisCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskConfigurationCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskCreateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskUpdateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.HttpHealthcheckTaskConfigurationCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.PingTaskConfigurationCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.TelnetTaskConfigurationCommand;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskAiAnalysisRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskConfigurationRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskCreateRequest;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.request.MonitoringTaskUpdateRequest;
@@ -43,6 +45,8 @@ public interface MonitoringTaskMapper {
   MonitoringTaskUpdateCommand toCommand(MonitoringTaskUpdateRequest request);
 
   MonitoringTaskCreateCommand toCommand(MonitoringTaskCreateRequest request);
+
+  MonitoringTaskAiAnalysisCommand toCommand(MonitoringTaskAiAnalysisRequest request);
 
   PingTaskConfigurationCommand toCommand(PingTaskConfigurationRequest request);
 

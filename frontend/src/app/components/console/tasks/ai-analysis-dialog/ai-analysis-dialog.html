@@ -1,0 +1,37 @@
+<div class="dialog">
+  <h2 class="centered">AI analysis of task #{{ data.task.id }}</h2>
+  <form class="form" [formGroup]="aiAnalysisForm" (ngSubmit)="submit()">
+    <p>
+      Every minute the AI model compares the ping results of this device with its own norm and marks
+      unusual minutes as anomalies. The norm is learned from the history of the device, so the first
+      day of analysis is less accurate.
+    </p>
+    <p>Results are sent to the AI model only while the analysis is on.</p>
+
+    <label class="ai-analysis-toggle">
+      <input type="checkbox" formControlName="enabled" />
+      Analyse this task with AI
+    </label>
+
+    <fieldset class="ai-analysis-sensitivity" [disabled]="!aiAnalysisForm.controls.enabled.value">
+      <legend>Sensitivity</legend>
+      @for (sensitivity of sensitivities; track sensitivity) {
+        <label>
+          <input type="radio" formControlName="sensitivity" [value]="sensitivity" />
+          <span>
+            <strong>{{ AI_SENSITIVITY_LABELS[sensitivity] }}</strong>
+            <small>{{ AI_SENSITIVITY_DESCRIPTIONS[sensitivity] }}</small>
+          </span>
+        </label>
+      }
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="button" (click)="cancel()">Cancel</button>
+      <button type="submit">Save</button>
+    </div>
+    @if (errorMessage()) {
+      <p class="error-message centered">{{ errorMessage() }}</p>
+    }
+  </form>
+</div>

@@ -12,11 +12,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.sgorski.nethelt.webapi.exception.domain.ai_analysis.AiAnalysisNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskValidationFailedException;
 import pl.sgorski.nethelt.webapi.features.device.service.DeviceService;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.AiSensitivity;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.HttpScheme;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.TaskType;
+import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskAiAnalysisCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskCreateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.MonitoringTaskUpdateCommand;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.dto.command.configuration.HttpHealthcheckTaskConfigurationCommand;
@@ -265,5 +268,68 @@ public class MonitoringTaskServiceTests {
         MonitoringTaskNotFoundException.class,
         () -> monitoringTaskService.deleteMonitoringTask(1L, 1L, 1L));
     verify(monitoringTaskRepository, never()).delete(any());
+  }
+
+  @Test
+  void enableAiAnalysis_shouldEnableAiAnalysis() {
+    var device = TestDeviceFactory.createDevice();
+    var monitoringTask =
+        TestMonitoringTaskFactory.createTask(device, TaskType.PING, Duration.ofSeconds(10));
+    when(deviceService.getDevice(1L, 1L)).thenReturn(device);
+    when(monitoringTaskRepository.findByDeviceAndId(device, 1L))
+        .thenReturn(Optional.of(monitoringTask));
+
+    var result =
+        monitoringTaskService.enableAiAnalysis(
+            1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW));
+
+    assertTrue(monitoringTask.isAiAnalysisEnabled());
+    assertEquals(AiSensitivity.LOW, monitoringTask.getAiSensitivity());
+    assertSame(monitoringTask, result);
+  }
+
+  @Test
+  void enableAiAnalysis_shouldThrowException_whenNotPingTask() {
+    var device = TestDeviceFactory.createDevice();
+    var monitoringTask =
+        TestMonitoringTaskFactory.createTask(device, TaskType.TELNET, Duration.ofSeconds(10));
+    when(deviceService.getDevice(1L, 1L)).thenReturn(device);
+    when(monitoringTaskRepository.findByDeviceAndId(device, 1L))
+        .thenReturn(Optional.of(monitoringTask));
+
+    assertThrows(
+        AiAnalysisNotAllowedException.class,
+        () ->
+            monitoringTaskService.enableAiAnalysis(
+                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW)));
+  }
+
+  @Test
+  void enableAiAnalysis_shouldThrowException_whenMonitoringTaskDoesNotExist() {
+    var device = TestDeviceFactory.createDevice();
+    when(deviceService.getDevice(1L, 1L)).thenReturn(device);
+    when(monitoringTaskRepository.findByDeviceAndId(device, 1L)).thenReturn(Optional.empty());
+
+    assertThrows(
+        MonitoringTaskNotFoundException.class,
+        () ->
+            monitoringTaskService.enableAiAnalysis(
+                1L, 1L, 1L, new MonitoringTaskAiAnalysisCommand(AiSensitivity.LOW)));
+  }
+
+  @Test
+  void disableAiAnalysis_shouldDisableAiAnalysis() {
+    var device = TestDeviceFactory.createDevice();
+    var monitoringTask =
+        TestMonitoringTaskFactory.createTask(device, TaskType.PING, Duration.ofSeconds(10));
+    monitoringTask.enableAiAnalysis(AiSensitivity.MEDIUM);
+    when(deviceService.getDevice(1L, 1L)).thenReturn(device);
+    when(monitoringTaskRepository.findByDeviceAndId(device, 1L))
+        .thenReturn(Optional.of(monitoringTask));
+
+    var result = monitoringTaskService.disableAiAnalysis(1L, 1L, 1L);
+
+    assertFalse(monitoringTask.isAiAnalysisEnabled());
+    assertSame(monitoringTask, result);
   }
 }

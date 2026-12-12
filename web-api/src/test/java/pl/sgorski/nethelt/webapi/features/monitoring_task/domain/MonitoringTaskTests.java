@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import pl.sgorski.nethelt.webapi.exception.domain.ai_analysis.AiAnalysisNotAllowedException;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.configuration.PingTaskConfiguration;
 import pl.sgorski.nethelt.webapi.utils.TestDeviceFactory;
 import pl.sgorski.nethelt.webapi.utils.TestMonitoringTaskFactory;
@@ -53,5 +54,42 @@ public class MonitoringTaskTests {
     task.disable();
 
     assertFalse(task.isEnabled());
+  }
+
+  @Test
+  void constructor_shouldLeaveAiAnalysisDisabled() {
+    var task = TestMonitoringTaskFactory.createTask(TaskType.PING, Duration.ofMinutes(1));
+
+    assertFalse(task.isAiAnalysisEnabled());
+    assertEquals(AiSensitivity.MEDIUM, task.getAiSensitivity());
+  }
+
+  @Test
+  void enableAiAnalysis_shouldEnableAiAnalysisWithSensitivity_whenPingTask() {
+    var task = TestMonitoringTaskFactory.createTask(TaskType.PING, Duration.ofMinutes(1));
+
+    task.enableAiAnalysis(AiSensitivity.HIGH);
+
+    assertTrue(task.isAiAnalysisEnabled());
+    assertEquals(AiSensitivity.HIGH, task.getAiSensitivity());
+  }
+
+  @Test
+  void enableAiAnalysis_shouldThrowException_whenNotPingTask() {
+    var task = TestMonitoringTaskFactory.createTask(TaskType.TELNET, Duration.ofMinutes(1));
+
+    assertThrows(
+        AiAnalysisNotAllowedException.class, () -> task.enableAiAnalysis(AiSensitivity.LOW));
+    assertFalse(task.isAiAnalysisEnabled());
+  }
+
+  @Test
+  void disableAiAnalysis_shouldDisableAiAnalysis() {
+    var task = TestMonitoringTaskFactory.createTask(TaskType.PING, Duration.ofMinutes(1));
+    task.enableAiAnalysis(AiSensitivity.LOW);
+
+    task.disableAiAnalysis();
+
+    assertFalse(task.isAiAnalysisEnabled());
   }
 }

@@ -16,7 +16,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.anomaly.AiAnomaly;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.breakdown.TaskMetrics;
+import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.AiAnalysisBucketStats;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.BucketStats;
 import pl.sgorski.nethelt.webapi.features.metrics.domain.stats.TypeStats;
 import pl.sgorski.nethelt.webapi.features.metrics.repository.MetricsRepository;
@@ -45,6 +47,10 @@ public class MetricsServiceTests {
     verify(metricsRepository).findStatsByBucketAndType(1L, 2L, 3L, TaskType.PING, FROM, TO, 30L);
     verify(metricsRepository)
         .findStatsByTask(1L, 2L, 3L, TaskType.PING, FROM, TO, MetricsService.BREAKDOWN_LIMIT);
+    verify(metricsRepository).findAiAnalysisStatsByBucket(1L, 2L, 3L, TaskType.PING, FROM, TO, 30L);
+    verify(metricsRepository)
+        .findRecentAiAnomalies(
+            1L, 2L, 3L, TaskType.PING, FROM, TO, MetricsService.RECENT_AI_ANOMALIES_LIMIT);
   }
 
   @Test
@@ -59,6 +65,10 @@ public class MetricsServiceTests {
     assertTrue(metrics.availability().isEmpty());
     assertTrue(metrics.latency().isEmpty());
     assertTrue(metrics.breakdown().isEmpty());
+    assertEquals(0, metrics.summary().aiAnalysedWindows());
+    assertEquals(0, metrics.summary().aiAnomalies());
+    assertTrue(metrics.aiAnomalies().isEmpty());
+    assertTrue(metrics.recentAiAnomalies().isEmpty());
   }
 
   @Test
@@ -101,5 +111,28 @@ public class MetricsServiceTests {
     assertEquals(TaskType.HTTP_HEALTHCHECK, metrics.latency().get(1).type());
 
     assertEquals(List.of(worstTask), metrics.breakdown());
+  }
+
+  @Test
+  void getMetrics_shouldMarkOnlyBucketsWithAiAnomalies() {
+    var bucket = FROM.getEpochSecond() / 30;
+    var anomaly = new AiAnomaly(1L, "Router", 3L, FROM.plusSeconds(60), 0.9);
+    when(metricsRepository.findAiAnalysisStatsByBucket(1L, null, null, null, FROM, TO, 30L))
+        .thenReturn(
+            List.of(
+                new AiAnalysisBucketStats(bucket, 1L, 0L),
+                new AiAnalysisBucketStats(bucket + 2, 1L, 1L)));
+    when(metricsRepository.findRecentAiAnomalies(
+            anyLong(), any(), any(), any(), any(), any(), anyInt()))
+        .thenReturn(List.of(anomaly));
+
+    var metrics = metricsService.getMetrics(1L, null, null, null, FROM, TO);
+
+    assertEquals(2, metrics.summary().aiAnalysedWindows());
+    assertEquals(1, metrics.summary().aiAnomalies());
+    assertEquals(1, metrics.aiAnomalies().size());
+    assertEquals(FROM.plusSeconds(60), metrics.aiAnomalies().getFirst().bucketStart());
+    assertEquals(1, metrics.aiAnomalies().getFirst().anomalies());
+    assertEquals(List.of(anomaly), metrics.recentAiAnomalies());
   }
 }

@@ -10,6 +10,7 @@ import {
   TelnetMonitoringTaskResponse,
 } from '../models/tasks/monitoring-task-response';
 import {
+  MonitoringTaskAiAnalysisRequest,
   MonitoringTaskCreateRequest,
   MonitoringTaskUpdateRequest,
 } from '../models/tasks/monitoring-task-request';
@@ -63,6 +64,24 @@ export class MonitoringTasksService {
   public enableTask(deviceId: number, taskId: number): Observable<MonitoringTaskResponse> {
     return this.httpClient.patch<MonitoringTaskResponse>(
       `${this.devicesUrl}/${deviceId}/tasks/${taskId}/enable`,
+      {},
+    );
+  }
+
+  public enableAiAnalysis(
+    deviceId: number,
+    taskId: number,
+    request: MonitoringTaskAiAnalysisRequest,
+  ): Observable<MonitoringTaskResponse> {
+    return this.httpClient.patch<MonitoringTaskResponse>(
+      `${this.devicesUrl}/${deviceId}/tasks/${taskId}/ai-analysis/enable`,
+      request,
+    );
+  }
+
+  public disableAiAnalysis(deviceId: number, taskId: number): Observable<MonitoringTaskResponse> {
+    return this.httpClient.patch<MonitoringTaskResponse>(
+      `${this.devicesUrl}/${deviceId}/tasks/${taskId}/ai-analysis/disable`,
       {},
     );
   }
