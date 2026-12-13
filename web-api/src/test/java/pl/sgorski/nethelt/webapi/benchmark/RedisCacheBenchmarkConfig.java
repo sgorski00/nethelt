@@ -34,7 +34,8 @@ class RedisCacheBenchmarkConfig {
     return builder -> {
       // writes are asynchronous by default, so a read right after an eviction could see old data
       builder.cacheWriter(
-          RedisCacheWriter.create(connectionFactory, RedisCacheWriter.RedisCacheWriterConfigurer::immediateWrites));
+          RedisCacheWriter.create(
+              connectionFactory, RedisCacheWriter.RedisCacheWriterConfigurer::immediateWrites));
       CacheNames.SPECS.forEach(
           spec ->
               builder.withCacheConfiguration(
