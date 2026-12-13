@@ -5,6 +5,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../services/auth-service';
 import { NetworkContextService } from '../../../services/network-context-service';
 import { ThemeService } from '../../../services/theme-service';
+import { QuickStartService } from '../../../services/quick-start-service';
 import { ThemePreference } from '../../../models/theme/theme';
 
 const THEME_ICONS: Record<ThemePreference, string> = {
@@ -29,12 +30,14 @@ export class Navigation {
   private readonly authService = inject(AuthService);
   private readonly networkContextService = inject(NetworkContextService);
   private readonly themeService = inject(ThemeService);
+  private readonly quickStartService = inject(QuickStartService);
   private readonly router = inject(Router);
 
   protected readonly isAuthenticated = this.authService.isAuthenticated;
   protected readonly isActiveNetworkSelected = computed(
     () => this.networkContextService.activeNetwork() !== null,
   );
+  protected readonly quickStartHidden = this.quickStartService.hidden;
   protected readonly menuOpen = signal(false);
   protected readonly themeIcon = computed(() => THEME_ICONS[this.themeService.preference()]);
   protected readonly themeLabel = computed(
@@ -43,6 +46,11 @@ export class Navigation {
 
   protected cycleTheme() {
     this.themeService.cyclePreference();
+  }
+
+  protected showQuickStart() {
+    this.closeMenu();
+    this.quickStartService.setHidden(false);
   }
 
   protected toggleMenu() {

@@ -7,6 +7,9 @@
 <main>
   <router-outlet></router-outlet>
 </main>
+@if (isAuthenticated() && !quickStartHidden()) {
+  <app-quick-start />
+}
 <footer>
   <app-logo />
   <span>&copy; {{ currentYear }} Nethelt. All rights reserved.</span>

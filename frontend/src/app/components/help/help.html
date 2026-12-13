@@ -1,0 +1,38 @@
+<div class="help">
+  <h2>Help</h2>
+  <p class="lead">
+    New here? Follow the
+    <button type="button" class="link" (click)="quickStart.setHidden(false)">quick start</button>
+    list. It shows what to do next and checks each step for you.
+  </p>
+
+  <section>
+    <h3>Views</h3>
+    <div class="items">
+      @for (item of views; track item.title) {
+        <div class="item">
+          <i [class]="item.icon" aria-hidden="true"></i>
+          <div>
+            <h4>{{ item.title }}</h4>
+            <p>{{ item.text }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section>
+    <h3>Task types</h3>
+    <div class="items">
+      @for (item of taskTypes; track item.title) {
+        <div class="item">
+          <i [class]="item.icon" aria-hidden="true"></i>
+          <div>
+            <h4>{{ item.title }}</h4>
+            <p>{{ item.text }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

@@ -23,7 +23,15 @@
 <div class="content">
   <router-outlet #outlet="outlet"></router-outlet>
   @if (!outlet.isActivated) {
-    <h2>Select a network to view details</h2>
+    @if (networks().length === 0) {
+      <h2>Create your first network</h2>
+      <p>
+        A network is a place you want to monitor, for example your office. Click
+        <b>Create Network</b> to add one, then pick it in the <b>Active network</b> list at the top.
+      </p>
+    } @else {
+      <h2>Select a network to view details</h2>
+    }
     @if (message(); as message) {
       <div class="message-box">
         <p class="neutral-message">{{ message }}</p>

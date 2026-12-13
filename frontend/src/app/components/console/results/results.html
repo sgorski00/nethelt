@@ -122,6 +122,10 @@
         />
       } @else {
         <p>No monitoring results found for the selected task and date range.</p>
+        <p>
+          New results show up a few seconds after the agent runs the task. Check that the agent is
+          online.
+        </p>
       }
     } @else if (selectedTaskId() !== '') {
       <p>Loading...</p>

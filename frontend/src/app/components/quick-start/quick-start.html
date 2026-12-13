@@ -1,0 +1,32 @@
+<aside class="quick-start">
+  <header>
+    <h3>Quick start</h3>
+    <span class="progress">{{ quickStart.doneCount() }}/{{ quickStart.steps().length }}</span>
+    <button type="button" class="icon-button" title="Hide" (click)="quickStart.setHidden(true)">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  @if (quickStart.doneCount() === quickStart.steps().length) {
+    <p>You are all set. Your network is monitored.</p>
+  } @else {
+    <ol>
+      @for (step of quickStart.steps(); track step.title) {
+        <li [class.done]="step.done">
+          <i
+            class="fa-solid"
+            [class.fa-circle-check]="step.done"
+            [class.fa-circle]="!step.done"
+            aria-hidden="true"
+          ></i>
+          <a [routerLink]="step.link">{{ step.title }}</a>
+        </li>
+      }
+    </ol>
+  }
+
+  <footer>
+    <a routerLink="/help">Help</a>
+    <span>You can open this list again from the menu.</span>
+  </footer>
+</aside>

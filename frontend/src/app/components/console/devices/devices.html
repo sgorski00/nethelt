@@ -202,7 +202,13 @@
             </div>
           </div>
         } @empty {
-          <p>{{ hasFilters() ? 'No devices match the filters.' : 'No devices yet...' }}</p>
+          <p>
+            {{
+              hasFilters()
+                ? 'No devices match the filters.'
+                : 'No devices yet. Click Create to add one, or find them with Discovery.'
+            }}
+          </p>
         }
       </div>
       <app-pagination
