@@ -28,8 +28,8 @@ public class AccountCreatedEventListenerTests {
   void handle_shouldSendNotificationOnAccountCreatedEvent() {
     var user = TestUserFactory.createLocalUser();
     var notification = new Notification(user, "test", "test");
-    when(notificationPreferencesService.getPreferences(1L))
-        .thenReturn(user.getNotificationPreferences());
+    when(notificationPreferencesService.getEnabledChannels(1L))
+        .thenReturn(user.getNotificationPreferences().getEnabledChannels());
     when(notificationService.create(any())).thenReturn(notification);
 
     accountCreatedEventListener.handle(new AccountCreatedEvent(1L));
@@ -47,7 +47,7 @@ public class AccountCreatedEventListenerTests {
 
   @Test
   void handle_shouldNotSend_whenErrorOccurs() {
-    when(notificationPreferencesService.getPreferences(1L))
+    when(notificationPreferencesService.getEnabledChannels(1L))
         .thenThrow(NotificationPreferencesNotFoundException.class);
 
     accountCreatedEventListener.handle(new AccountCreatedEvent(1L));

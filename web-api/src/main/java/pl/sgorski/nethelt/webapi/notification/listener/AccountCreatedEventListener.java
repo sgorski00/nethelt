@@ -27,13 +27,13 @@ public class AccountCreatedEventListener {
   public void handle(AccountCreatedEvent event) {
     log.debug("Handling AccountCreatedEvent for user with ID {}", event.userId());
     try {
-      var preferences = notificationPreferencesService.getPreferences(event.userId());
+      var channels = notificationPreferencesService.getEnabledChannels(event.userId());
       var notification = createWelcomeNotification(event.userId());
-      notificationDeliveryService.send(notification, preferences.getEnabledChannels());
+      notificationDeliveryService.send(notification, channels);
       log.debug(
           "Welcome notification sent for user with ID {} via channels: {}",
           event.userId(),
-          preferences.getEnabledChannels());
+          channels);
     } catch (Exception e) {
       log.error(
           "Failed to send welcome notification for user with ID {}: {}",

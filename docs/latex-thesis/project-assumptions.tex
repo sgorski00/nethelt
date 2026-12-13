@@ -173,7 +173,7 @@ W warstwie fizycznej system obejmuje:
 \begin{itemize}
 	\item backend uruchamiany w kontenerze Docker na instancji EC2,
 	\item bazę danych PostgreSQL uruchamianą w kontenerze Docker na instancji EC2, której kopia zapasowa jest codziennie zapisywana w usłudze Amazon S3,
-	\item cache Redis uruchamiany w kontenerze Docker na instancji EC2,
+	\item cache Caffeine działający w pamięci procesu backendu,
 	\item serwer pośredniczący (\emph{reverse proxy}), zapewniający szyfrowanie HTTPS w komunikacji z backendem,
 	\item frontend w postaci plików statycznych przechowywanych w usłudze Amazon S3 i udostępnianych przez sieć CDN Amazon CloudFront,
 	\item moduł AI uruchamiany w usłudze bezserwerowej AWS Lambda,
@@ -182,7 +182,7 @@ W warstwie fizycznej system obejmuje:
 
 Backend korzysta ponadto z usług zewnętrznych: serwera SMTP do wysyłki wiadomości e-mail, interfejsu Telegram Bot API do wysyłki powiadomień przez komunikator Telegram oraz usług Google i GitHub do uwierzytelniania użytkowników w protokole OAuth2. Schemat wdrożenia przedstawiono na rysunku \ref{fig:physic-arch}.
 
-Takie podejście zapewnia separację komponentów oraz niski koszt utrzymania, a także upraszcza proces wdrażania. Moduł AI działa w modelu bezserwerowym, więc generuje koszty wyłącznie w czasie wykonywania analizy. Wadą rozwiązania jest umieszczenie komponentów serwerowych na jednej maszynie wirtualnej. W przypadku wzrostu liczby użytkowników bazę danych oraz cache można przenieść do usług zarządzanych Amazon RDS i Amazon ElastiCache bez zmian w kodzie aplikacji.
+Takie podejście zapewnia separację komponentów oraz niski koszt utrzymania, a także upraszcza proces wdrażania. Moduł AI działa w modelu bezserwerowym, więc generuje koszty wyłącznie w czasie wykonywania analizy. Wadą rozwiązania jest umieszczenie komponentów serwerowych na jednej maszynie wirtualnej. W przypadku wzrostu liczby użytkowników bazę danych można przenieść do usługi zarządzanej Amazon RDS bez zmian w kodzie aplikacji.
 
 \begin{figure}[H]
 	\centering

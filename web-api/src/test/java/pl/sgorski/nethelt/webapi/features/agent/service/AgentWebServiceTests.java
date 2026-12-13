@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import pl.sgorski.nethelt.webapi.config.cache.CacheEvictor;
 import pl.sgorski.nethelt.webapi.exception.domain.agent.AgentAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.agent.AgentNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.network.NetworkNotFoundException;
@@ -39,6 +40,7 @@ public class AgentWebServiceTests {
   @Mock private AgentTokenService agentTokenService;
   @Mock private NetworkService networkService;
   @Mock private ApplicationEventPublisher eventPublisher;
+  @Mock private CacheEvictor cacheEvictor;
   @InjectMocks private AgentWebService agentWebService;
 
   private final AgentCreateCommand createCommand = new AgentCreateCommand(1L, "Agent Name");

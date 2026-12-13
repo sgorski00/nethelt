@@ -5,9 +5,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.config.cache.CacheNames;
 import pl.sgorski.nethelt.webapi.exception.domain.monitoring_task.MonitoringTaskNotFoundException;
 import pl.sgorski.nethelt.webapi.features.device.service.DeviceService;
 import pl.sgorski.nethelt.webapi.features.monitoring_task.domain.MonitoringTask;
@@ -55,6 +57,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask createMonitoringTask(
       Long networkId, Long deviceId, MonitoringTaskCreateCommand command) {
     var device = deviceService.getDevice(networkId, deviceId);
@@ -67,6 +70,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask updateMonitoringTask(
       Long networkId, Long deviceId, Long monitoringTaskId, MonitoringTaskUpdateCommand command) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
@@ -79,6 +83,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask enableMonitoringTask(Long networkId, Long deviceId, Long monitoringTaskId) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
     monitoringTask.enable();
@@ -86,6 +91,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask disableMonitoringTask(
       Long networkId, Long deviceId, Long monitoringTaskId) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
@@ -94,6 +100,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask enableAiAnalysis(
       Long networkId,
       Long deviceId,
@@ -107,6 +114,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public MonitoringTask disableAiAnalysis(Long networkId, Long deviceId, Long monitoringTaskId) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
     monitoringTask.disableAiAnalysis();
@@ -114,6 +122,7 @@ public class MonitoringTaskService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public void deleteMonitoringTask(Long networkId, Long deviceId, Long monitoringTaskId) {
     var monitoringTask = getMonitoringTask(networkId, deviceId, monitoringTaskId);
     monitoringTaskRepository.delete(monitoringTask);

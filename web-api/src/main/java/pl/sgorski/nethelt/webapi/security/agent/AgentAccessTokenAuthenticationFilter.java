@@ -10,7 +10,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import pl.sgorski.nethelt.webapi.features.agent.repository.AgentRepository;
 import pl.sgorski.nethelt.webapi.features.agent.service.AgentAccessTokenService;
 
 @Component
@@ -20,7 +19,7 @@ public final class AgentAccessTokenAuthenticationFilter extends OncePerRequestFi
   private static final String BEARER_PREFIX = "Agent ";
 
   private final AgentAccessTokenService accessTokenService;
-  private final AgentRepository agentRepository;
+  private final AgentPrincipalService agentPrincipalService;
 
   @Override
   protected void doFilterInternal(
@@ -41,13 +40,12 @@ public final class AgentAccessTokenAuthenticationFilter extends OncePerRequestFi
     var securityContext = SecurityContextHolder.getContext();
     if (securityContext.getAuthentication() == null) {
       var agentId = accessTokenService.getAgentId(token);
-      var agent = agentRepository.findById(agentId).orElse(null);
-      if (agent == null || !agent.isActive()) {
+      var principal = agentPrincipalService.findActivePrincipal(agentId).orElse(null);
+      if (principal == null) {
         filterChain.doFilter(request, response);
         return;
       }
 
-      var principal = new AgentPrincipal(agentId, agent.getNetwork().getId());
       var authentication = new AgentAuthentication(principal);
       SecurityContextHolder.getContext().setAuthentication(authentication);
     }

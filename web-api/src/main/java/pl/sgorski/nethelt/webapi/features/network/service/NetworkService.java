@@ -2,8 +2,10 @@ package pl.sgorski.nethelt.webapi.features.network.service;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.config.cache.CacheNames;
 import pl.sgorski.nethelt.webapi.exception.domain.network.NetworkNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.network.NetworkValidationFailedException;
 import pl.sgorski.nethelt.webapi.features.network.domain.Network;
@@ -52,6 +54,7 @@ public class NetworkService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public void deleteNetwork(Long id) {
     var network = getNetwork(id);
     network.delete();

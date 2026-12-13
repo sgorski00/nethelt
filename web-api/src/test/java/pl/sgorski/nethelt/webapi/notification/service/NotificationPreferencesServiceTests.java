@@ -38,6 +38,19 @@ public class NotificationPreferencesServiceTests {
   }
 
   @Test
+  void getEnabledChannels_shouldReturnEnabledChannelsOfPreferences() {
+    var user = TestUserFactory.createLocalUser();
+    var preferences = user.getNotificationPreferences();
+    preferences.disableChannel(NotificationChannel.EMAIL);
+    when(repository.findByUserId(1L)).thenReturn(Optional.of(preferences));
+
+    var channels = service.getEnabledChannels(1L);
+
+    assertEquals(preferences.getEnabledChannels(), channels);
+    assertFalse(channels.contains(NotificationChannel.EMAIL));
+  }
+
+  @Test
   void enableChannel_shouldEnableChannel() {
     var user = TestUserFactory.createLocalUser();
     var preferences = user.getNotificationPreferences();

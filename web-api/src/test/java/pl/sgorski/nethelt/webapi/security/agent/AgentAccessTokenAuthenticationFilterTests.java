@@ -18,9 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
-import pl.sgorski.nethelt.webapi.features.agent.repository.AgentRepository;
 import pl.sgorski.nethelt.webapi.features.agent.service.AgentAccessTokenService;
-import pl.sgorski.nethelt.webapi.utils.TestAgentFactory;
 
 @ExtendWith(MockitoExtension.class)
 public class AgentAccessTokenAuthenticationFilterTests {
@@ -29,7 +27,7 @@ public class AgentAccessTokenAuthenticationFilterTests {
   private MockHttpServletResponse response;
   @Mock private FilterChain filterChain;
   @Mock private AgentAccessTokenService accessTokenService;
-  @Mock private AgentRepository agentRepository;
+  @Mock private AgentPrincipalService agentPrincipalService;
   @InjectMocks private AgentAccessTokenAuthenticationFilter filter;
 
   @BeforeEach
@@ -47,7 +45,7 @@ public class AgentAccessTokenAuthenticationFilterTests {
 
     verify(filterChain).doFilter(request, response);
     verify(accessTokenService, never()).isValid(anyString());
-    verify(agentRepository, never()).findById(anyLong());
+    verify(agentPrincipalService, never()).findActivePrincipal(anyLong());
   }
 
   @Test
@@ -59,7 +57,7 @@ public class AgentAccessTokenAuthenticationFilterTests {
 
     verify(filterChain).doFilter(request, response);
     verify(accessTokenService, never()).isValid(anyString());
-    verify(agentRepository, never()).findById(anyLong());
+    verify(agentPrincipalService, never()).findActivePrincipal(anyLong());
   }
 
   @Test
@@ -72,7 +70,7 @@ public class AgentAccessTokenAuthenticationFilterTests {
 
     verify(filterChain).doFilter(request, response);
     verify(accessTokenService).isValid("token");
-    verify(agentRepository, never()).findById(anyLong());
+    verify(agentPrincipalService, never()).findActivePrincipal(anyLong());
   }
 
   @Test
@@ -90,11 +88,11 @@ public class AgentAccessTokenAuthenticationFilterTests {
 
     verify(filterChain).doFilter(request, response);
     verify(accessTokenService).isValid("token");
-    verify(agentRepository, never()).findById(anyLong());
+    verify(agentPrincipalService, never()).findActivePrincipal(anyLong());
   }
 
   @Test
-  void doFilter_shouldFilterWithoutAuthentication_whenAgentIsNotActive()
+  void doFilter_shouldFilterWithoutAuthentication_whenAgentIsNotActiveOrNotFound()
       throws ServletException, IOException {
     request.addHeader(HttpHeaders.AUTHORIZATION, "Agent token");
     when(accessTokenService.isValid(eq("token"))).thenReturn(true);
@@ -102,34 +100,13 @@ public class AgentAccessTokenAuthenticationFilterTests {
     context.setAuthentication(null);
     SecurityContextHolder.setContext(context);
     when(accessTokenService.getAgentId(eq("token"))).thenReturn(1L);
-    var agent = TestAgentFactory.createAgent();
-    agent.deactivate();
-    when(agentRepository.findById(eq(1L))).thenReturn(Optional.of(agent));
+    when(agentPrincipalService.findActivePrincipal(eq(1L))).thenReturn(Optional.empty());
 
     filter.doFilterInternal(request, response, filterChain);
 
     verify(filterChain).doFilter(request, response);
     verify(accessTokenService).isValid("token");
-    verify(agentRepository).findById(1L);
-    assertNull(context.getAuthentication());
-  }
-
-  @Test
-  void doFilter_shouldFilterWithoutAuthentication_whenAgentIsNotFound()
-      throws ServletException, IOException {
-    request.addHeader(HttpHeaders.AUTHORIZATION, "Agent token");
-    when(accessTokenService.isValid(eq("token"))).thenReturn(true);
-    var context = SecurityContextHolder.createEmptyContext();
-    context.setAuthentication(null);
-    SecurityContextHolder.setContext(context);
-    when(accessTokenService.getAgentId(eq("token"))).thenReturn(1L);
-    when(agentRepository.findById(eq(1L))).thenReturn(Optional.empty());
-
-    filter.doFilterInternal(request, response, filterChain);
-
-    verify(filterChain).doFilter(request, response);
-    verify(accessTokenService).isValid("token");
-    verify(agentRepository).findById(1L);
+    verify(agentPrincipalService).findActivePrincipal(1L);
     assertNull(context.getAuthentication());
   }
 
@@ -141,8 +118,8 @@ public class AgentAccessTokenAuthenticationFilterTests {
     var context = SecurityContextHolder.createEmptyContext();
     SecurityContextHolder.setContext(context);
     when(accessTokenService.getAgentId(eq("token"))).thenReturn(1L);
-    var agent = TestAgentFactory.createAgent();
-    when(agentRepository.findById(eq(1L))).thenReturn(Optional.of(agent));
+    when(agentPrincipalService.findActivePrincipal(eq(1L)))
+        .thenReturn(Optional.of(new AgentPrincipal(1L, 2L)));
 
     filter.doFilterInternal(request, response, filterChain);
 
@@ -151,6 +128,6 @@ public class AgentAccessTokenAuthenticationFilterTests {
     var auth = context.getAuthentication();
     assertNotNull(auth);
     assertInstanceOf(AgentAuthentication.class, auth);
-    assertInstanceOf(AgentPrincipal.class, auth.getPrincipal());
+    assertEquals(new AgentPrincipal(1L, 2L), auth.getPrincipal());
   }
 }
