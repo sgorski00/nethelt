@@ -1,10 +1,12 @@
 <div class="help">
   <h2>Help</h2>
-  <p class="lead">
-    New here? Follow the
-    <button type="button" class="link" (click)="quickStart.setHidden(false)">quick start</button>
-    list. It shows what to do next and checks each step for you.
-  </p>
+  @if (!quickStart.finished()) {
+    <p class="lead">
+      New here? Follow the
+      <button type="button" class="link" (click)="quickStart.setHidden(false)">quick start</button>
+      list. It shows what to do next and checks each step for you.
+    </p>
+  }
 
   <section>
     <h3>Views</h3>

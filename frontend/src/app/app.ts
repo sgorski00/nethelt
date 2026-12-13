@@ -20,17 +20,22 @@ export class App {
   private readonly authService = inject(AuthService);
   protected readonly title = signal('nethelt-frontend');
   protected readonly isAuthenticated = this.authService.isAuthenticated;
-  protected readonly quickStartHidden = inject(QuickStartService).hidden;
+  private readonly quickStart = inject(QuickStartService);
+  protected readonly quickStartVisible = this.quickStart.visible;
 
   public readonly currentYear = new Date().getFullYear();
 
   constructor() {
     effect(() => {
-      if (!this.authService.isAuthenticated()) return;
+      if (!this.authService.isAuthenticated()) {
+        untracked(() => this.quickStart.clear());
+        return;
+      }
 
       untracked(() => {
         this.networkService.loadNetworks();
         this.networkContext.load();
+        this.quickStart.load();
       });
     });
   }

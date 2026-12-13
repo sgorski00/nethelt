@@ -55,6 +55,11 @@ li {
     color: var(--color-border-strong);
   }
 
+  .icon-button {
+    margin-left: auto;
+    padding: var(--space-1);
+  }
+
   &.done {
     a {
       color: var(--color-text-muted);

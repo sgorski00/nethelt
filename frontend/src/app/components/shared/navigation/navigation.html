@@ -16,7 +16,7 @@
         <a routerLink="/help" routerLinkActive="active" class="nav-link" (click)="closeMenu()">
           <i class="fa-solid fa-circle-question" aria-hidden="true"></i> Help
         </a>
-        @if (quickStartHidden()) {
+        @if (canReopenQuickStart()) {
           <button type="button" class="nav-link" (click)="showQuickStart()">
             <i class="fa-solid fa-list-check" aria-hidden="true"></i> Quick start
           </button>

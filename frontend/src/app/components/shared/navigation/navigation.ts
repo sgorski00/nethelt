@@ -37,7 +37,7 @@ export class Navigation {
   protected readonly isActiveNetworkSelected = computed(
     () => this.networkContextService.activeNetwork() !== null,
   );
-  protected readonly quickStartHidden = this.quickStartService.hidden;
+  protected readonly canReopenQuickStart = this.quickStartService.canReopen;
   protected readonly menuOpen = signal(false);
   protected readonly themeIcon = computed(() => THEME_ICONS[this.themeService.preference()]);
   protected readonly themeLabel = computed(

@@ -7,23 +7,29 @@
     </button>
   </header>
 
-  @if (quickStart.doneCount() === quickStart.steps().length) {
-    <p>You are all set. Your network is monitored.</p>
-  } @else {
-    <ol>
-      @for (step of quickStart.steps(); track step.title) {
-        <li [class.done]="step.done">
-          <i
-            class="fa-solid"
-            [class.fa-circle-check]="step.done"
-            [class.fa-circle]="!step.done"
-            aria-hidden="true"
-          ></i>
-          <a [routerLink]="step.link">{{ step.title }}</a>
-        </li>
-      }
-    </ol>
-  }
+  <ol>
+    @for (step of quickStart.steps(); track step.id) {
+      <li [class.done]="step.done">
+        <i
+          class="fa-solid"
+          [class.fa-circle-check]="step.done"
+          [class.fa-circle]="!step.done"
+          aria-hidden="true"
+        ></i>
+        <a [routerLink]="step.link">{{ step.title }}</a>
+        @if (!step.done) {
+          <button
+            type="button"
+            class="icon-button"
+            title="Mark as done"
+            (click)="quickStart.markAsDone(step.id)"
+          >
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </button>
+        }
+      </li>
+    }
+  </ol>
 
   <footer>
     <a routerLink="/help">Help</a>

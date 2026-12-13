@@ -1,108 +1,135 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { NavigationEnd, Router } from '@angular/router';
+import { catchError, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { NetworkContextService } from './network-context-service';
 import { AgentService } from './agent-service';
 import { DeviceService } from './device-service';
 import { MonitoringTasksService } from './monitoring-tasks-service';
 import { AgentConnectionState } from '../models/agent/agent-connection-state';
+import {
+  QuickStartResponse,
+  QuickStartStep,
+  QuickStartStepId,
+} from '../models/quick-start/quick-start';
 
-const HIDDEN_KEY = 'quickStartHidden';
-const DASHBOARD_OPENED_KEY = 'quickStartDashboardOpened';
+const STEPS: Omit<QuickStartStep, 'done'>[] = [
+  { id: 'CREATE_NETWORK', title: 'Create and select a network', link: '/networks' },
+  { id: 'CREATE_AGENT', title: 'Create the agent', link: '/console/agent' },
+  { id: 'INSTALL_AGENT', title: 'Install the agent', link: '/console/agent' },
+  { id: 'ADD_DEVICE', title: 'Add a device', link: '/console/devices' },
+  { id: 'ADD_TASK', title: 'Add a monitoring task', link: '/console/tasks' },
+  { id: 'OPEN_DASHBOARD', title: 'Open the dashboard', link: '/console/metrics' },
+];
 
-export interface QuickStartStep {
-  title: string;
-  link: string;
-  done: boolean;
-}
-
-interface NetworkProgress {
-  agentCreated: boolean;
-  agentConnected: boolean;
-  deviceAdded: boolean;
-  taskAdded: boolean;
-}
-
-const NO_PROGRESS: NetworkProgress = {
-  agentCreated: false,
-  agentConnected: false,
-  deviceAdded: false,
-  taskAdded: false,
-};
-
+// A step is saved as completed as soon as it is found in the data, so the progress never goes back
 @Injectable({
   providedIn: 'root',
 })
 export class QuickStartService {
+  private readonly httpClient = inject(HttpClient);
   private readonly networkContext = inject(NetworkContextService);
   private readonly agentService = inject(AgentService);
   private readonly deviceService = inject(DeviceService);
   private readonly tasksService = inject(MonitoringTasksService);
+  private readonly quickStartUrl = `${environment.apiUrl}/quick-start`;
 
-  private readonly progress = signal(NO_PROGRESS);
-  private readonly dashboardOpened = signal(localStorage.getItem(DASHBOARD_OPENED_KEY) === 'true');
-  public readonly hidden = signal(localStorage.getItem(HIDDEN_KEY) === 'true');
+  private readonly saved = signal<QuickStartResponse | null>(null);
+  private readonly loaded = computed(() => this.saved() !== null);
+  private stepsBeforeLoad: QuickStartStepId[] = [];
 
   public readonly steps = computed<QuickStartStep[]>(() => {
-    const progress = this.progress();
-    return [
-      {
-        title: 'Create and select a network',
-        link: '/networks',
-        done: this.networkContext.activeNetwork() !== null,
-      },
-      { title: 'Create the agent', link: '/console/agent', done: progress.agentCreated },
-      { title: 'Install the agent', link: '/console/agent', done: progress.agentConnected },
-      { title: 'Add a device', link: '/console/devices', done: progress.deviceAdded },
-      { title: 'Add a monitoring task', link: '/console/tasks', done: progress.taskAdded },
-      { title: 'Open the dashboard', link: '/console/metrics', done: this.dashboardOpened() },
-    ];
+    const completed = this.saved()?.completedSteps ?? [];
+    return STEPS.map((step) => ({ ...step, done: completed.includes(step.id) }));
   });
   public readonly doneCount = computed(() => this.steps().filter((step) => step.done).length);
+  public readonly finished = computed(() => this.loaded() && this.doneCount() === STEPS.length);
+  public readonly visible = computed(() => this.saved()?.hidden === false && !this.finished());
+  public readonly canReopen = computed(() => this.saved()?.hidden === true && !this.finished());
+
+  constructor() {
+    inject(Router)
+      .events.pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => this.refresh());
+
+    effect(() => {
+      this.networkContext.activeNetwork();
+      if (this.loaded()) untracked(() => this.refresh());
+    });
+  }
+
+  public load(): void {
+    this.httpClient.get<QuickStartResponse>(this.quickStartUrl).subscribe((quickStart) => {
+      this.saved.set(quickStart);
+      this.markAsDone(...this.stepsBeforeLoad);
+      this.stepsBeforeLoad = [];
+    });
+  }
+
+  public clear(): void {
+    this.saved.set(null);
+    this.stepsBeforeLoad = [];
+  }
 
   public refresh(): void {
-    if (this.hidden() || this.networkContext.getActiveNetworkId() === null) {
-      this.progress.set(NO_PROGRESS);
+    if (!this.loaded() || this.finished() || this.networkContext.getActiveNetworkId() === null) {
       return;
     }
 
-    forkJoin({ agent: this.loadAgentState(), device: this.loadDeviceState() }).subscribe(
-      ({ agent, device }) => this.progress.set({ ...agent, ...device }),
+    this.markAsDone('CREATE_NETWORK');
+    forkJoin([this.detectAgentSteps(), this.detectDeviceSteps()]).subscribe((found) =>
+      this.markAsDone(...found.flat()),
     );
-  }
-
-  public markDashboardOpened(): void {
-    this.dashboardOpened.set(true);
-    localStorage.setItem(DASHBOARD_OPENED_KEY, 'true');
   }
 
   public setHidden(hidden: boolean): void {
-    this.hidden.set(hidden);
-    localStorage.setItem(HIDDEN_KEY, String(hidden));
-    if (!hidden) this.refresh();
+    this.httpClient
+      .put<QuickStartResponse>(`${this.quickStartUrl}/hidden`, { hidden })
+      .subscribe((quickStart) => this.saved.set(quickStart));
   }
 
-  private loadAgentState(): Observable<Pick<NetworkProgress, 'agentCreated' | 'agentConnected'>> {
+  public markAsDone(...steps: QuickStartStepId[]): void {
+    const saved = this.saved();
+    if (!saved) {
+      this.stepsBeforeLoad.push(...steps);
+      return;
+    }
+    const newSteps = steps.filter((step) => !saved.completedSteps.includes(step));
+    if (newSteps.length === 0) return;
+
+    // Shown at once, before the server answers
+    this.saved.set({ ...saved, completedSteps: [...saved.completedSteps, ...newSteps] });
+    this.httpClient
+      .put<QuickStartResponse>(`${this.quickStartUrl}/completed-steps`, { steps: newSteps })
+      .subscribe((quickStart) => this.saved.set(quickStart));
+  }
+
+  private detectAgentSteps(): Observable<QuickStartStepId[]> {
     return this.agentService.getAgent().pipe(
-      map((agent) => ({
-        agentCreated: true,
-        agentConnected: agent.connectionState !== AgentConnectionState.NEVER_CONNECTED,
-      })),
-      catchError(() => of({ agentCreated: false, agentConnected: false })),
+      map((agent): QuickStartStepId[] =>
+        agent.connectionState === AgentConnectionState.NEVER_CONNECTED
+          ? ['CREATE_AGENT']
+          : ['CREATE_AGENT', 'INSTALL_AGENT'],
+      ),
+      catchError(() => of([])),
     );
   }
 
-  private loadDeviceState(): Observable<Pick<NetworkProgress, 'deviceAdded' | 'taskAdded'>> {
+  private detectDeviceSteps(): Observable<QuickStartStepId[]> {
     return this.deviceService.getDevicesList().pipe(
       switchMap((devices) =>
         devices.length === 0
           ? of([])
           : forkJoin(devices.map((device) => this.tasksService.getTasks(device.id))),
       ),
-      map((tasksPerDevice) => ({
-        deviceAdded: tasksPerDevice.length > 0,
-        taskAdded: tasksPerDevice.some((tasks) => tasks.length > 0),
-      })),
-      catchError(() => of({ deviceAdded: false, taskAdded: false })),
+      map((tasksPerDevice): QuickStartStepId[] => {
+        if (tasksPerDevice.length === 0) return [];
+        return tasksPerDevice.some((tasks) => tasks.length > 0)
+          ? ['ADD_DEVICE', 'ADD_TASK']
+          : ['ADD_DEVICE'];
+      }),
+      catchError(() => of([])),
     );
   }
 }

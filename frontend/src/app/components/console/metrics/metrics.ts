@@ -167,7 +167,7 @@ export class Metrics {
   });
 
   constructor() {
-    inject(QuickStartService).markDashboardOpened();
+    inject(QuickStartService).markAsDone('OPEN_DASHBOARD');
 
     toObservable(
       computed(() => ({

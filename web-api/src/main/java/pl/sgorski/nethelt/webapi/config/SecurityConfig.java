@@ -66,7 +66,11 @@ public class SecurityConfig {
                     .not()
                     .authenticated()
                     .requestMatchers(
-                        "/profile/**", "/identities/**", "/notifications/**", "/networks/**")
+                        "/profile/**",
+                        "/identities/**",
+                        "/notifications/**",
+                        "/networks/**",
+                        "/quick-start/**")
                     .authenticated()
                     .requestMatchers("/client/**")
                     .hasAuthority("AGENT")
