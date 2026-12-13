@@ -1,21 +1,22 @@
 import { Routes } from '@angular/router';
-import { requireAuth, requireNoAuth } from './guards/auth-guard';
+import { requireAuth, requireGuest } from './guards/auth-guard';
 
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'login',
     pathMatch: 'full',
+    loadComponent: () => import('./components/landing/landing').then((m) => m.Landing),
+    canActivate: [requireGuest],
   },
   {
     path: 'login',
     loadComponent: () => import('./components/auth/login/login').then((m) => m.Login),
-    canActivate: [requireNoAuth('/profile')],
+    canActivate: [requireGuest],
   },
   {
     path: 'register',
     loadComponent: () => import('./components/auth/register/register').then((m) => m.Register),
-    canActivate: [requireNoAuth('/profile')],
+    canActivate: [requireGuest],
   },
   {
     path: 'password-reset',
@@ -23,7 +24,7 @@ export const routes: Routes = [
       import('./components/auth/password-reset/password-reset.routes').then(
         (m) => m.passwordResetRoutes,
       ),
-    canActivate: [requireNoAuth('/profile')],
+    canActivate: [requireGuest],
   },
   {
     path: 'profile',

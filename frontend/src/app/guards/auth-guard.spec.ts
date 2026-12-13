@@ -6,17 +6,24 @@ import {
   UrlTree,
 } from '@angular/router';
 import { AuthService } from '../services/auth-service';
-import { requireAuth, requireNoAuth } from './auth-guard';
+import { NetworkContextService } from '../services/network-context-service';
+import { requireAuth, requireGuest } from './auth-guard';
 
 describe('auth guards', () => {
   let authenticated: boolean;
+  let activeNetworkId: number | null;
 
   beforeEach(() => {
     authenticated = false;
+    activeNetworkId = null;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { isAuthenticated: () => authenticated } },
+        {
+          provide: NetworkContextService,
+          useValue: { getActiveNetworkId: () => activeNetworkId },
+        },
       ],
     });
   });
@@ -36,13 +43,20 @@ describe('auth guards', () => {
     expect(result.toString()).toBe('/login');
   });
 
-  it('requireNoAuth allows anonymous user', () => {
-    expect(run(requireNoAuth('/profile'))).toBe(true);
+  it('requireGuest allows anonymous user', () => {
+    expect(run(requireGuest)).toBe(true);
   });
 
-  it('requireNoAuth redirects authenticated user', () => {
+  it('requireGuest redirects authenticated user without active network to /networks', () => {
     authenticated = true;
-    const result = run(requireNoAuth('/profile')) as UrlTree;
-    expect(result.toString()).toBe('/profile');
+    const result = run(requireGuest) as UrlTree;
+    expect(result.toString()).toBe('/networks');
+  });
+
+  it('requireGuest redirects authenticated user with active network to /console', () => {
+    authenticated = true;
+    activeNetworkId = 1;
+    const result = run(requireGuest) as UrlTree;
+    expect(result.toString()).toBe('/console');
   });
 });
