@@ -55,7 +55,7 @@ export class Login implements OnInit {
     this.authService.login(request).subscribe({
       next: () => {
         this.networkService.loadNetworks();
-        this.router.navigateByUrl('/profile');
+        this.router.navigateByUrl('/');
       },
       error: (err) => this.errorMessage.set(err.error.detail || 'An error occurred during login.'),
     });

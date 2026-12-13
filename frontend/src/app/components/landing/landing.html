@@ -1,0 +1,90 @@
+<section class="hero">
+  <div class="hero-text">
+    <h1>Know when something in your network breaks</h1>
+    <p class="lead">
+      NetHelt checks your devices all the time, shows how they work and lets you know when something
+      goes wrong.
+    </p>
+    <div class="actions">
+      <a routerLink="/register" class="button primary">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up
+      </a>
+      <a routerLink="/login" class="button">
+        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Log in
+      </a>
+    </div>
+  </div>
+  <img
+    class="hero-shot shot"
+    src="landing/metrics.png"
+    alt="NetHelt metrics: uptime, checks and response time"
+  />
+</section>
+
+<section class="section">
+  <h2>What you get</h2>
+  <div class="cards">
+    @for (feature of features; track feature.title) {
+      <div class="card">
+        <i [class]="feature.icon" class="card-icon" aria-hidden="true"></i>
+        <h3>{{ feature.title }}</h3>
+        <p>{{ feature.text }}</p>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section muted">
+  <h2>How it works</h2>
+  <ol class="steps">
+    @for (step of steps; track step.title; let i = $index) {
+      <li class="card">
+        <span class="step-number">{{ i + 1 }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="section">
+  <h2>See it in action</h2>
+  <div class="tabs" role="tablist">
+    @for (screenshot of screenshots; track screenshot.id) {
+      <button
+        type="button"
+        role="tab"
+        [class.active]="selectedScreenshot() === screenshot"
+        [attr.aria-selected]="selectedScreenshot() === screenshot"
+        (click)="selectedScreenshot.set(screenshot)"
+      >
+        {{ screenshot.label }}
+      </button>
+    }
+  </div>
+  <figure>
+    <img class="shot" [src]="screenshotSrc()" [alt]="selectedScreenshot().caption" />
+    <figcaption>{{ selectedScreenshot().caption }}</figcaption>
+  </figure>
+</section>
+
+<section class="section cta">
+  <h2>Start monitoring today</h2>
+  <p>Create an account, install the agent and add your first device.</p>
+  <div class="actions">
+    <a routerLink="/register" class="button primary">
+      <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign up
+    </a>
+    <a [href]="agentDownloadUrl" target="_blank" rel="noopener" class="button">
+      <i class="fa-solid fa-download" aria-hidden="true"></i> Download the agent
+    </a>
+    <a [href]="githubUrl" target="_blank" rel="noopener" class="button">
+      <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
+    </a>
+  </div>
+  <p class="platforms">
+    Agent for <i class="fa-brands fa-linux" aria-hidden="true"></i> Linux,
+    <i class="fa-brands fa-apple" aria-hidden="true"></i> macOS and
+    <i class="fa-brands fa-windows" aria-hidden="true"></i> Windows
+  </p>
+</section>
