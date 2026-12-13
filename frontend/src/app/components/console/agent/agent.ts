@@ -12,13 +12,15 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { WebSocketService } from '../../../services/websocket-service';
 import { NetworkContextService } from '../../../services/network-context-service';
 import { AgentConnectionStateResponse } from '../../../models/agent/agent-connection-state-response';
+import { AgentInstallGuide } from './agent-install-guide/agent-install-guide';
+import { CopyField } from '../../shared/copy-field/copy-field';
 
 const MIN_UNAVAILABILITY_MINUTES = 2;
 const MAX_UNAVAILABILITY_MINUTES = 1440;
 
 @Component({
   selector: 'app-agent',
-  imports: [DatePipe],
+  imports: [DatePipe, AgentInstallGuide, CopyField],
   templateUrl: './agent.html',
 })
 export class Agent implements OnInit {
@@ -37,6 +39,7 @@ export class Agent implements OnInit {
   protected readonly agent = signal<AgentResponse | undefined>(undefined);
 
   protected readonly token = signal(this.router.currentNavigation()?.extras.state?.['token'] ?? '');
+  protected readonly showInstallGuide = signal(false);
   protected readonly editing = signal(false);
   protected readonly name = signal('');
   protected readonly maxUnavailabilityMinutes = signal(0);

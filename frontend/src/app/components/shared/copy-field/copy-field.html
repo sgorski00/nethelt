@@ -1,0 +1,8 @@
+<code>{{ value() }}</code>
+<button type="button" (click)="copy()">
+  @if (copied()) {
+    <i class="fa-solid fa-check" aria-hidden="true"></i> Copied
+  } @else {
+    <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy
+  }
+</button>
