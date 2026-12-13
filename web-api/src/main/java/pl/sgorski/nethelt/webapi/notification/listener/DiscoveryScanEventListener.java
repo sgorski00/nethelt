@@ -55,14 +55,14 @@ public class DiscoveryScanEventListener {
 
   private void send(NotificationCommand command) {
     try {
-      var preferences = notificationPreferencesService.getPreferences(command.userId());
+      var channels = notificationPreferencesService.getEnabledChannels(command.userId());
       var notification = notificationService.create(command);
-      notificationDeliveryService.send(notification, preferences.getEnabledChannels());
+      notificationDeliveryService.send(notification, channels);
       log.debug(
           "Discovery scan notification {} sent for user with ID {} via channels: {}",
           command.title(),
           command.userId(),
-          preferences.getEnabledChannels());
+          channels);
     } catch (Exception e) {
       log.error(
           "Failed to send discovery scan notification {} for user with ID {}: {}",

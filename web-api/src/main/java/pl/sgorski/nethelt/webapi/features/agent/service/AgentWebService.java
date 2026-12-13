@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.config.cache.CacheEvictor;
+import pl.sgorski.nethelt.webapi.config.cache.CacheNames;
 import pl.sgorski.nethelt.webapi.exception.domain.agent.AgentAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.domain.agent.AgentNotFoundException;
 import pl.sgorski.nethelt.webapi.features.agent.domain.Agent;
@@ -26,6 +28,7 @@ public class AgentWebService {
   private final AgentTokenService agentTokenService;
   private final NetworkService networkService;
   private final ApplicationEventPublisher eventPublisher;
+  private final CacheEvictor cacheEvictor;
 
   public Agent getAgent(Long networkId) {
     return agentRepository.findByNetworkId(networkId).orElseThrow(AgentNotFoundException::new);
@@ -66,6 +69,7 @@ public class AgentWebService {
   @Transactional
   public Agent changeStatus(Long networkId, AgentStatus status) {
     var agent = getAgent(networkId);
+    cacheEvictor.evictAfterCommit(CacheNames.AGENT_PRINCIPALS, agent.getId());
     if (agent.getStatus() == status) {
       return agent;
     }
@@ -90,6 +94,10 @@ public class AgentWebService {
 
   @Transactional
   public void deleteAgent(Long networkId) {
+    agentRepository
+        .findByNetworkId(networkId)
+        .ifPresent(
+            agent -> cacheEvictor.evictAfterCommit(CacheNames.AGENT_PRINCIPALS, agent.getId()));
     agentRepository.deleteByNetworkId(networkId);
   }
 }

@@ -68,7 +68,7 @@ public class DiscoveryScanEventListenerTests {
 
   @Test
   void handle_shouldNotSend_whenErrorOccurs() {
-    when(notificationPreferencesService.getPreferences(1L))
+    when(notificationPreferencesService.getEnabledChannels(1L))
         .thenThrow(NotificationPreferencesNotFoundException.class);
 
     discoveryScanEventListener.handle(event(DiscoveryScanStatus.COMPLETED, 3, null));
@@ -85,8 +85,8 @@ public class DiscoveryScanEventListenerTests {
   private Notification mockNotificationCreation() {
     var user = TestUserFactory.createLocalUser();
     var notification = new Notification(user, "test", "test");
-    when(notificationPreferencesService.getPreferences(1L))
-        .thenReturn(user.getNotificationPreferences());
+    when(notificationPreferencesService.getEnabledChannels(1L))
+        .thenReturn(user.getNotificationPreferences().getEnabledChannels());
     when(notificationService.create(any())).thenReturn(notification);
     return notification;
   }

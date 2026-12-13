@@ -87,7 +87,7 @@ public class AgentEventListenerTests {
 
   @Test
   void handle_shouldNotSend_whenErrorOccurs() {
-    when(notificationPreferencesService.getPreferences(1L))
+    when(notificationPreferencesService.getEnabledChannels(1L))
         .thenThrow(NotificationPreferencesNotFoundException.class);
 
     agentEventListener.handle(new AgentOnlineEvent(1L, "Home", "Edge"));
@@ -99,8 +99,8 @@ public class AgentEventListenerTests {
   private Notification mockNotificationCreation() {
     var user = TestUserFactory.createLocalUser();
     var notification = new Notification(user, "test", "test");
-    when(notificationPreferencesService.getPreferences(1L))
-        .thenReturn(user.getNotificationPreferences());
+    when(notificationPreferencesService.getEnabledChannels(1L))
+        .thenReturn(user.getNotificationPreferences().getEnabledChannels());
     when(notificationService.create(any())).thenReturn(notification);
     return notification;
   }

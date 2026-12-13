@@ -5,10 +5,12 @@ import static pl.sgorski.nethelt.webapi.features.device.repository.DeviceSpecifi
 import java.net.Inet4Address;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.config.cache.CacheNames;
 import pl.sgorski.nethelt.webapi.exception.domain.device.DeviceNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.device.DeviceValidationFailedException;
 import pl.sgorski.nethelt.webapi.features.device.domain.Device;
@@ -60,6 +62,7 @@ public class DeviceService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public Device updateDevice(Long networkId, Long deviceId, DeviceUpdateCommand command) {
     var device = getDevice(networkId, deviceId);
     var ipAddress = command.ipAddress() != null ? parse(command.ipAddress()) : null;
@@ -68,6 +71,7 @@ public class DeviceService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public Device enableDevice(Long networkId, Long deviceId) {
     var device = getDevice(networkId, deviceId);
     device.enable();
@@ -75,6 +79,7 @@ public class DeviceService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public Device disableDevice(Long networkId, Long deviceId) {
     var device = getDevice(networkId, deviceId);
     device.disable();
@@ -82,6 +87,7 @@ public class DeviceService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.AGENT_MONITORING_TASKS, key = "#p0")
   public void deleteDevice(Long networkId, Long deviceId) {
     var device = getDevice(networkId, deviceId);
     deviceRepository.delete(device);

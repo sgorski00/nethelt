@@ -1,4 +1,4 @@
-.PHONY: up down build logs test coverage dist psql
+.PHONY: up down build logs test benchmark coverage dist psql
 
 up:
 	docker compose -f infrastructure/docker-compose.yml up -d
@@ -24,6 +24,10 @@ test:
 	@mvn clean verify -Dspring.profiles.active=test
 	@echo "Running frontend tests..."
 	@cd frontend && npm run test -- --watch=false
+
+benchmark:
+	@echo "Running cache benchmark (results in docs/benchmarks/cache)..."
+	@mvn test -pl web-api -Dtest=CacheBenchmark -Dsurefire.failIfNoSpecifiedTests=false -Dspring.profiles.active=test
 
 coverage:
 	mvn clean verify -Pcoverage -Dspring.profiles.active=test
