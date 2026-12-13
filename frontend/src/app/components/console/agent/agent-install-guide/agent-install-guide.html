@@ -1,0 +1,76 @@
+<div class="install-guide panel">
+  <h3>Install the agent</h3>
+  <p class="hint">
+    Install the agent on a computer inside the network you want to monitor. It needs administrator
+    rights.
+  </p>
+
+  <div class="tabs" role="tablist">
+    @for (p of platforms; track p.id) {
+      <button
+        type="button"
+        role="tab"
+        [class.active]="platform() === p.id"
+        [attr.aria-selected]="platform() === p.id"
+        (click)="platform.set(p.id)"
+      >
+        <i [class]="p.icon" aria-hidden="true"></i> {{ p.label }}
+      </button>
+    }
+  </div>
+
+  <ol class="steps">
+    @if (platform() === 'windows') {
+      <li>
+        <p>Download the installer and run it.</p>
+        @if (windowsInstaller(); as installer) {
+          <a class="download" [href]="installer.url">
+            <i class="fa-solid fa-download" aria-hidden="true"></i> Download for Windows (v{{
+              installer.version
+            }})
+          </a>
+        } @else {
+          <a class="download" [href]="releasesUrl" target="_blank" rel="noopener">
+            <i class="fa-solid fa-download" aria-hidden="true"></i> Download for Windows
+          </a>
+          <p class="hint">Pick the <code>nethelt-setup-…-windows-x64.exe</code> file.</p>
+        }
+      </li>
+      <li>
+        <p>
+          When the installer asks for the token, paste it. If you skipped it, open PowerShell as
+          administrator and run:
+        </p>
+        <app-copy-field [value]="windowsRegisterCommand()" />
+      </li>
+    } @else {
+      <li>
+        <p>Open a terminal and run:</p>
+        <app-copy-field [value]="installCommand" />
+      </li>
+      <li>
+        <p>When the installer asks for the token, paste it. If you skipped it, run:</p>
+        <app-copy-field [value]="unixRegisterCommand()" />
+      </li>
+    }
+    <li>
+      <p>Wait up to a minute until the agent connects.</p>
+      @if (connected()) {
+        <span class="badge success">ONLINE</span>
+      } @else {
+        <span class="badge neutral">Waiting for the agent…</span>
+      }
+    </li>
+  </ol>
+
+  @if (!token()) {
+    <p class="hint">
+      Replace <code>&lt;YOUR_TOKEN&gt;</code> with your token. Lost it? Renew the token and use the
+      new one.
+    </p>
+  }
+  <p class="hint">
+    Changing the token on a computer where the agent is already registered? Remove the old one first
+    with <code>nethelt auth remove</code> (as administrator).
+  </p>
+</div>

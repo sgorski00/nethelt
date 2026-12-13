@@ -28,6 +28,9 @@
             <i class="fa-solid fa-xmark"></i> Cancel
           </button>
         } @else {
+          <button type="button" (click)="showInstallGuide.set(!showInstallGuide())">
+            <i class="fa-solid fa-download"></i> Install instructions
+          </button>
           <button type="button" (click)="renewToken()">
             <i class="fa-solid fa-arrows-rotate"></i> Renew token
           </button>
@@ -53,17 +56,21 @@
       <div class="message-box">
         @if (token(); as token) {
           <p>
-            Below is the generated token used for communication between the agent and the web
-            server.
+            <b>Copy this token now. It is shown only once.</b> The desktop agent uses it to connect
+            to NetHelt. Follow the steps below to install the agent.
           </p>
-          <p>Please copy it and store it securely. <b>This token will not be shown again!</b></p>
-          <p>After saving it in a secure location, configure the desktop agent using this token.</p>
-          <p class="success-message mono">Token: {{ token }}</p>
+          <app-copy-field [value]="token" />
         }
         @if (errorMessage(); as errorMessage) {
           <p class="error-message">{{ errorMessage }}</p>
         }
       </div>
+    }
+    @if (token() || showInstallGuide()) {
+      <app-agent-install-guide
+        [token]="token()"
+        [connected]="agent.connectionState === AgentConnectionState.ONLINE"
+      />
     }
     <div class="content-details-body panel">
       <h3>Details</h3>
