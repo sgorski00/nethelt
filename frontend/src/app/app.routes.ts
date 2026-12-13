@@ -40,6 +40,11 @@ export const routes: Routes = [
     canActivate: [requireAuth],
   },
   {
+    path: 'help',
+    loadComponent: () => import('./components/help/help').then((m) => m.Help),
+    canActivate: [requireAuth],
+  },
+  {
     path: 'oauth2',
     loadChildren: () =>
       import('./components/auth/oauth2-callback/oauth2.routes').then((m) => m.oauth2Routes),

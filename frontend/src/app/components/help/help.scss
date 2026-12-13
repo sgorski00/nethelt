@@ -1,0 +1,67 @@
+@use 'breakpoints' as bp;
+@use 'mixins';
+
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+.lead {
+  color: var(--color-text-muted);
+}
+
+.link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  background: none;
+  border: none;
+
+  &:hover:not(:disabled) {
+    color: var(--color-primary-hover);
+    background: none;
+  }
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+
+  @include bp.sm-down {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  @include mixins.surface;
+
+  i {
+    width: 20px;
+    margin-top: 2px;
+    color: var(--color-primary);
+    text-align: center;
+  }
+
+  p {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+}

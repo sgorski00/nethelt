@@ -14,7 +14,7 @@ export class Pagination {
   readonly pageChange = output<number>();
 
   protected get totalPages(): number {
-    return Math.ceil(this.totalElements() / this.pageSize());
+    return Math.max(1, Math.ceil(this.totalElements() / this.pageSize()));
   }
 
   protected get firstItem(): number {

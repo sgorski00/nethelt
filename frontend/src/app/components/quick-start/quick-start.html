@@ -1,0 +1,38 @@
+<aside class="quick-start">
+  <header>
+    <h3>Quick start</h3>
+    <span class="progress">{{ quickStart.doneCount() }}/{{ quickStart.steps().length }}</span>
+    <button type="button" class="icon-button" title="Hide" (click)="quickStart.setHidden(true)">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <ol>
+    @for (step of quickStart.steps(); track step.id) {
+      <li [class.done]="step.done">
+        <i
+          class="fa-solid"
+          [class.fa-circle-check]="step.done"
+          [class.fa-circle]="!step.done"
+          aria-hidden="true"
+        ></i>
+        <a [routerLink]="step.link">{{ step.title }}</a>
+        @if (!step.done) {
+          <button
+            type="button"
+            class="icon-button"
+            title="Mark as done"
+            (click)="quickStart.markAsDone(step.id)"
+          >
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </button>
+        }
+      </li>
+    }
+  </ol>
+
+  <footer>
+    <a routerLink="/help">Help</a>
+    <span>You can open this list again from the menu.</span>
+  </footer>
+</aside>

@@ -22,6 +22,7 @@ import { DeviceService } from '../../../services/device-service';
 import { MonitoringTasksService } from '../../../services/monitoring-tasks-service';
 import { MetricsService } from '../../../services/metrics-service';
 import { AlertsService } from '../../../services/alerts-service';
+import { QuickStartService } from '../../../services/quick-start-service';
 import { AlertResponse } from '../../../models/alerts/alert-response';
 import { TASK_TYPE_LABELS, TaskType } from '../../../models/tasks/task-type';
 import {
@@ -166,6 +167,8 @@ export class Metrics {
   });
 
   constructor() {
+    inject(QuickStartService).markAsDone('OPEN_DASHBOARD');
+
     toObservable(
       computed(() => ({
         query: this.query(),
