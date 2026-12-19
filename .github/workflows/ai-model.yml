@@ -61,7 +61,7 @@ jobs:
   deploy:
     needs: image
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     environment: production
     permissions:
       id-token: write
@@ -72,8 +72,6 @@ jobs:
       - uses: aws-actions/setup-sam@v2
         with:
           use-installer: true
-
-      - uses: docker/setup-qemu-action@v3
 
       - uses: aws-actions/configure-aws-credentials@v5
         with:
@@ -91,6 +89,7 @@ jobs:
           sam deploy \
             --stack-name nethelt-ai-model \
             --resolve-image-repos \
+            --resolve-s3 \
             --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
