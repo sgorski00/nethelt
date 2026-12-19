@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { NotificationService } from '../../../services/notification-service';
 import { NotificationPreferencesResponse } from '../../../models/notifications/notification-preferences-response';
+import { TelegramLinkResponse } from '../../../models/notifications/telegram-link-response';
 import { DialogRef } from '@angular/cdk/dialog';
 import {
   ConfigurableNotificationChannels,
@@ -24,9 +25,13 @@ export class NotificationPreferencesDialog implements OnInit {
   public readonly errorMessage = signal('');
   public readonly successMessage = signal('');
   public readonly preferences = signal<NotificationPreferencesResponse | null>(null);
+  public readonly telegramLink = signal<TelegramLinkResponse | null>(null);
+  public readonly telegramLinkingStarted = signal(false);
+  protected readonly NotificationChannel = NotificationChannel;
 
   ngOnInit(): void {
     this.reloadPreferences();
+    this.reloadTelegramLink();
   }
 
   closeDialog() {
@@ -38,8 +43,7 @@ export class NotificationPreferencesDialog implements OnInit {
   }
 
   onChannelChange(channel: NotificationChannel, event: Event): void {
-    this.errorMessage.set('');
-    this.successMessage.set('');
+    this.clearMessages();
     const checked = (event.target as HTMLInputElement).checked;
 
     if (checked) {
@@ -63,6 +67,47 @@ export class NotificationPreferencesDialog implements OnInit {
         error: (err) => this.setError(err.error.detail),
       });
     }
+  }
+
+  connectTelegram(): void {
+    this.clearMessages();
+    this.notificationService.startTelegramLinking().subscribe({
+      next: (res) => {
+        this.telegramLinkingStarted.set(true);
+        window.open(res.deepLink, '_blank', 'noopener');
+      },
+      error: (err) => this.setError(err.error?.detail),
+    });
+  }
+
+  disconnectTelegram(): void {
+    this.clearMessages();
+    this.notificationService.unlinkTelegram().subscribe({
+      next: () => {
+        this.telegramLinkingStarted.set(false);
+        this.reloadTelegramLink();
+        this.successMessage.set('Telegram account disconnected.');
+      },
+      error: (err) => this.setError(err.error?.detail),
+    });
+  }
+
+  refreshTelegramLink(): void {
+    this.reloadTelegramLink();
+  }
+
+  private reloadTelegramLink() {
+    this.notificationService.getTelegramLink().subscribe((res) => {
+      this.telegramLink.set(res);
+      if (res.linked) {
+        this.telegramLinkingStarted.set(false);
+      }
+    });
+  }
+
+  private clearMessages() {
+    this.errorMessage.set('');
+    this.successMessage.set('');
   }
 
   private reloadPreferences() {

@@ -5,6 +5,8 @@ import { NotificationPreferencesResponse } from '../models/notifications/notific
 import { environment } from '../../environments/environment';
 import { NotificationResponse } from '../models/notifications/notification-response';
 import { NotificationChannel } from '../models/notifications/notification-channels';
+import { TelegramLinkResponse } from '../models/notifications/telegram-link-response';
+import { TelegramLinkStartResponse } from '../models/notifications/telegram-link-start-response';
 import { PageResponse } from '../models/general/page-response';
 
 @Injectable({
@@ -52,5 +54,20 @@ export class NotificationService {
 
   public markAsRead(notificationId: number): Observable<void> {
     return this.httpClient.put<void>(`${this.notificationsUrl}/${notificationId}`, {});
+  }
+
+  public getTelegramLink(): Observable<TelegramLinkResponse> {
+    return this.httpClient.get<TelegramLinkResponse>(`${this.notificationsUrl}/telegram`);
+  }
+
+  public startTelegramLinking(): Observable<TelegramLinkStartResponse> {
+    return this.httpClient.post<TelegramLinkStartResponse>(
+      `${this.notificationsUrl}/telegram/link`,
+      {},
+    );
+  }
+
+  public unlinkTelegram(): Observable<void> {
+    return this.httpClient.delete<void>(`${this.notificationsUrl}/telegram`);
   }
 }
