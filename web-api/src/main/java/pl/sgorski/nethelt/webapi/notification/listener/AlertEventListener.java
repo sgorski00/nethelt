@@ -1,5 +1,7 @@
 package pl.sgorski.nethelt.webapi.notification.listener;
 
+import java.util.HashMap;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -9,6 +11,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import pl.sgorski.nethelt.webapi.features.alert_rule.dto.event.AlertFiredEvent;
 import pl.sgorski.nethelt.webapi.features.alert_rule.dto.event.AlertResolvedEvent;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.command.NotificationCommand;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationPreferencesService;
@@ -26,9 +29,16 @@ public class AlertEventListener {
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handle(AlertFiredEvent event) {
-    var command =
+    var variables = variables(event.networkId(), event.networkName(), event.deviceName());
+    variables.put("taskId", String.valueOf(event.taskId()));
+    variables.put("condition", event.condition());
+    if (event.value() != null) {
+      variables.put("value", String.format("%.0f", event.value()));
+    }
+    send(
         new NotificationCommand(
             event.userId(),
+            NotificationType.ALERT_FIRED,
             "[Nethelt] Alert: " + event.deviceName(),
             String.format(
                 "Task #%d of device %s in network %s: %s%s.",
@@ -36,21 +46,34 @@ public class AlertEventListener {
                 event.deviceName(),
                 event.networkName(),
                 event.condition(),
-                formatValue(event.value())));
-    send(command);
+                formatValue(event.value())),
+            variables));
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handle(AlertResolvedEvent event) {
-    var command =
+    var variables = variables(event.networkId(), event.networkName(), event.deviceName());
+    variables.put("taskId", String.valueOf(event.taskId()));
+    variables.put("condition", event.condition());
+    send(
         new NotificationCommand(
             event.userId(),
+            NotificationType.ALERT_RESOLVED,
             "[Nethelt] Resolved: " + event.deviceName(),
             String.format(
                 "Task #%d of device %s in network %s is back to normal (%s).",
-                event.taskId(), event.deviceName(), event.networkName(), event.condition()));
-    send(command);
+                event.taskId(), event.deviceName(), event.networkName(), event.condition()),
+            variables));
+  }
+
+  private static Map<String, String> variables(
+      Long networkId, String networkName, String deviceName) {
+    var variables = new HashMap<String, String>();
+    variables.put("networkId", String.valueOf(networkId));
+    variables.put("networkName", networkName);
+    variables.put("deviceName", deviceName);
+    return variables;
   }
 
   private void send(NotificationCommand command) {

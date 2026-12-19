@@ -112,7 +112,7 @@ public class AgentWebServiceTests {
     assertEquals("some-new-raw-token-123", token);
     assertEquals("some-new-hashed-token-123", agent.getHashedToken());
     verify(eventPublisher)
-        .publishEvent(new AgentTokenRenewedEvent(null, "Test Network", "Test Agent"));
+        .publishEvent(new AgentTokenRenewedEvent(null, null, "Test Network", "Test Agent"));
   }
 
   @Test
@@ -152,7 +152,8 @@ public class AgentWebServiceTests {
     assertTrue(agent.isActive());
     verify(eventPublisher)
         .publishEvent(
-            new AgentStatusChangedEvent(null, "Test Network", "Test Agent", AgentStatus.ACTIVE));
+            new AgentStatusChangedEvent(
+                null, null, "Test Network", "Test Agent", AgentStatus.ACTIVE));
   }
 
   @Test
@@ -166,7 +167,8 @@ public class AgentWebServiceTests {
     assertFalse(agent.isActive());
     verify(eventPublisher)
         .publishEvent(
-            new AgentStatusChangedEvent(null, "Test Network", "Test Agent", AgentStatus.DISABLED));
+            new AgentStatusChangedEvent(
+                null, null, "Test Network", "Test Agent", AgentStatus.DISABLED));
   }
 
   @Test

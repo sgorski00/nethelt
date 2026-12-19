@@ -50,6 +50,7 @@ public class AgentAvailabilityService {
               eventPublisher.publishEvent(
                   new AgentOfflineEvent(
                       network.getUser().getId(),
+                      network.getId(),
                       network.getName(),
                       agent.getName(),
                       agent.getLastHeartbeatAt(),

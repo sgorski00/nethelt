@@ -1,0 +1,6 @@
+[(${subject})]
+
+Agent [(${agentName})] in network [(${networkName})] is back online.
+Monitoring of this network works again.
+
+Open network: [(${networkUrl})]

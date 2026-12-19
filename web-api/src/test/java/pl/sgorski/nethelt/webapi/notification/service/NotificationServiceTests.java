@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.notification.NotificationNotFoundException;
 import pl.sgorski.nethelt.webapi.features.user.service.UserService;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.command.NotificationCommand;
 import pl.sgorski.nethelt.webapi.notification.repository.NotificationRepository;
 import pl.sgorski.nethelt.webapi.utils.TestNotificationFactory;
@@ -74,13 +76,17 @@ public class NotificationServiceTests {
   void create_shouldCreateAndSaveNotificationWithCorrectValues_whenUserPresent() {
     var user = TestUserFactory.createLocalUser();
     when(userService.getUser(1L)).thenReturn(user);
-    var command = new NotificationCommand(1L, "Test Title", "Test Content");
+    var command =
+        new NotificationCommand(
+            1L, NotificationType.GENERIC, "Test Title", "Test Content", Map.of("key", "value"));
     when(notificationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
     var result = notificationService.create(command);
 
     assertEquals("Test Title", result.getTitle());
     assertEquals("Test Content", result.getContent());
+    assertEquals(NotificationType.GENERIC, result.getType());
+    assertEquals(Map.of("key", "value"), result.getVariables());
     assertSame(user, result.getUser());
     verify(notificationRepository).save(any());
   }
@@ -88,7 +94,9 @@ public class NotificationServiceTests {
   @Test
   void create_shouldThrow_whenUserNotFound() {
     when(userService.getUser(1L)).thenThrow(UserNotFoundException.class);
-    var command = new NotificationCommand(1L, "Test Title", "Test Content");
+    var command =
+        new NotificationCommand(
+            1L, NotificationType.GENERIC, "Test Title", "Test Content", Map.of("key", "value"));
 
     assertThrows(UserNotFoundException.class, () -> notificationService.create(command));
   }

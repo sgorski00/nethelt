@@ -121,7 +121,8 @@ public class AgentDesktopServiceTests {
     agentDesktopService.heartbeat(1L);
 
     assertEquals(AlertState.OK, agent.getAvailabilityAlertState());
-    verify(eventPublisher).publishEvent(new AgentOnlineEvent(null, "Test Network", "Test Agent"));
+    verify(eventPublisher)
+        .publishEvent(new AgentOnlineEvent(null, 2L, "Test Network", "Test Agent"));
     verify(eventPublisher)
         .publishEvent(
             new AgentConnectionStateChangedEvent(null, 2L, 1L, AgentConnectionState.ONLINE));

@@ -1,0 +1,6 @@
+[(${subject})]
+
+Task #[(${taskId})] of device [(${deviceName})] in network [(${networkName})] is back to normal.
+Resolved condition: [(${condition})]
+
+Open network: [(${networkUrl})]

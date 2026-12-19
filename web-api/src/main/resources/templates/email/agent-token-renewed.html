@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open network', ${networkUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+    <p style="margin:0 0 12px 0;">The token of agent <strong th:text="${agentName}">agentName</strong> in network <strong th:text="${networkName}">networkName</strong> has been regenerated.</p>
+    <p style="margin:0 0 12px 0;">The previous token no longer works. Register the new token on the agent machine, otherwise the agent will not be able to connect.</p>
+    <p style="margin:0 0 12px 0;">If you did not do this, change your password and regenerate the token again.</p>
+</section>
+</body>
+</html>

@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 public record AlertFiredEvent(
     Long userId,
+    Long networkId,
     String networkName,
     String deviceName,
     Long taskId,

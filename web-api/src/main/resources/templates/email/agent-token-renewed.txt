@@ -1,0 +1,7 @@
+[(${subject})]
+
+The token of agent [(${agentName})] in network [(${networkName})] has been regenerated.
+The previous token no longer works. Register the new token on the agent machine, otherwise the agent will not be able to connect.
+If you did not do this, change your password and regenerate the token again.
+
+Open network: [(${networkUrl})]

@@ -1,0 +1,6 @@
+[(${subject})]
+
+Agent [(${agentName})] in network [(${networkName})] has been disabled.
+It cannot connect to Nethelt until you activate it again, so no monitoring results will be collected.
+
+Open network: [(${networkUrl})]

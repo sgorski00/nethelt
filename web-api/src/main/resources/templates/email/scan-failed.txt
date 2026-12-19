@@ -1,0 +1,7 @@
+[(${subject})]
+
+The scan of network [(${networkName})] has failed.
+[# th:if="${failureReason != null}"]Reason: [(${failureReason})][/]
+You can start a new scan from the network page.
+
+Open network: [(${networkUrl})]

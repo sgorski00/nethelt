@@ -32,7 +32,9 @@ public class NotificationService {
         command.title(),
         command.content());
     var user = userService.getUser(command.userId());
-    var notification = new Notification(user, command.title(), command.content());
+    var notification =
+        new Notification(
+            user, command.type(), command.title(), command.content(), command.variables());
     return notificationRepository.save(notification);
   }
 

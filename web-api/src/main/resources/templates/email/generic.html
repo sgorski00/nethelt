@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open Nethelt', ${homeUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+    <p style="margin:0 0 12px 0;"><span th:text="${content}">Content</span></p>
+</section>
+</body>
+</html>

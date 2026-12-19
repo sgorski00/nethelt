@@ -41,7 +41,8 @@ public class AgentDesktopService {
     if (isOnlineBack) {
       log.info("Agent with ID {} is back online", agentId);
       eventPublisher.publishEvent(
-          new AgentOnlineEvent(network.getUser().getId(), network.getName(), agent.getName()));
+          new AgentOnlineEvent(
+              network.getUser().getId(), network.getId(), network.getName(), agent.getName()));
     }
     if (isOnlineBack || isFirstHeartbeat) {
       eventPublisher.publishEvent(

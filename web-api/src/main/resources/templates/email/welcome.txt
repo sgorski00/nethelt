@@ -1,0 +1,6 @@
+[(${subject})]
+
+Thank you for creating an account in Nethelt.
+You can log in now, add your first network and start monitoring your devices.
+
+Log in: [(${homeUrl})]

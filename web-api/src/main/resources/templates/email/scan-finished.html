@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open network', ${networkUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+  <p style="margin:0 0 12px 0;">The scan of network <strong th:text="${networkName}">networkName</strong> has finished.</p>
+  <p style="margin:0 0 12px 0;">Found devices: <strong th:text="${resultCount}">resultCount</strong>.</p>
+  <p style="margin:0 0 12px 0;">Open the network to review the results and add the devices you want to monitor.</p>
+</section>
+</body>
+</html>

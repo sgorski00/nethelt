@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open network', ${networkUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+    <p style="margin:0 0 12px 0;">Agent <strong th:text="${agentName}">agentName</strong> in network <strong th:text="${networkName}">networkName</strong> has been activated.</p>
+    <p style="margin:0 0 12px 0;">It can connect to Nethelt and send monitoring results again.</p>
+</section>
+</body>
+</html>

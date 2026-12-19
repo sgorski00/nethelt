@@ -17,6 +17,7 @@ import pl.sgorski.nethelt.webapi.features.agent.dto.event.AgentOnlineEvent;
 import pl.sgorski.nethelt.webapi.features.agent.dto.event.AgentStatusChangedEvent;
 import pl.sgorski.nethelt.webapi.features.agent.dto.event.AgentTokenRenewedEvent;
 import pl.sgorski.nethelt.webapi.notification.domain.Notification;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationPreferencesService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationService;
@@ -35,7 +36,7 @@ public class AgentEventListenerTests {
     var notification = mockNotificationCreation();
 
     agentEventListener.handle(
-        new AgentStatusChangedEvent(1L, "Home", "Edge", AgentStatus.DISABLED));
+        new AgentStatusChangedEvent(1L, 5L, "Home", "Edge", AgentStatus.DISABLED));
 
     verifyNotificationSent(notification, "[Nethelt] Agent disabled");
   }
@@ -44,7 +45,8 @@ public class AgentEventListenerTests {
   void handle_shouldSendActivatedNotification() {
     var notification = mockNotificationCreation();
 
-    agentEventListener.handle(new AgentStatusChangedEvent(1L, "Home", "Edge", AgentStatus.ACTIVE));
+    agentEventListener.handle(
+        new AgentStatusChangedEvent(1L, 5L, "Home", "Edge", AgentStatus.ACTIVE));
 
     verifyNotificationSent(notification, "[Nethelt] Agent activated");
   }
@@ -53,7 +55,7 @@ public class AgentEventListenerTests {
   void handle_shouldSendTokenRenewedNotification() {
     var notification = mockNotificationCreation();
 
-    agentEventListener.handle(new AgentTokenRenewedEvent(1L, "Home", "Edge"));
+    agentEventListener.handle(new AgentTokenRenewedEvent(1L, 5L, "Home", "Edge"));
 
     verifyNotificationSent(notification, "[Nethelt] Agent token regenerated");
   }
@@ -64,7 +66,7 @@ public class AgentEventListenerTests {
 
     agentEventListener.handle(
         new AgentOfflineEvent(
-            1L, "Home", "Edge", Instant.parse("2026-01-01T12:00:00Z"), Duration.ofMinutes(5)));
+            1L, 5L, "Home", "Edge", Instant.parse("2026-01-01T12:00:00Z"), Duration.ofMinutes(5)));
 
     verify(notificationService)
         .create(
@@ -72,7 +74,12 @@ public class AgentEventListenerTests {
                 command ->
                     command.title().equals("[Nethelt] Agent offline")
                         && command.content().contains("5 min")
-                        && command.content().contains("2026-01-01T12:00:00Z")));
+                        && command.type() == NotificationType.AGENT_OFFLINE
+                        && command.variables().get("networkId").equals("5")
+                        && command
+                            .variables()
+                            .get("lastHeartbeatAt")
+                            .equals("2026-01-01 12:00 UTC")));
     verify(notificationDeliveryService).send(eq(notification), any());
   }
 
@@ -80,7 +87,7 @@ public class AgentEventListenerTests {
   void handle_shouldSendOnlineNotification() {
     var notification = mockNotificationCreation();
 
-    agentEventListener.handle(new AgentOnlineEvent(1L, "Home", "Edge"));
+    agentEventListener.handle(new AgentOnlineEvent(1L, 5L, "Home", "Edge"));
 
     verifyNotificationSent(notification, "[Nethelt] Agent back online");
   }
@@ -90,7 +97,7 @@ public class AgentEventListenerTests {
     when(notificationPreferencesService.getEnabledChannels(1L))
         .thenThrow(NotificationPreferencesNotFoundException.class);
 
-    agentEventListener.handle(new AgentOnlineEvent(1L, "Home", "Edge"));
+    agentEventListener.handle(new AgentOnlineEvent(1L, 5L, "Home", "Edge"));
 
     verify(notificationDeliveryService, never()).send(any(), any());
     verify(notificationService, never()).create(any());

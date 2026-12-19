@@ -1,0 +1,7 @@
+[(${subject})]
+
+The scan of network [(${networkName})] has finished.
+Found devices: [(${resultCount})].
+Open the network to review the results and add the devices you want to monitor.
+
+Open network: [(${networkUrl})]

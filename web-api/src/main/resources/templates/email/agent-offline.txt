@@ -1,0 +1,7 @@
+[(${subject})]
+
+Agent [(${agentName})] in network [(${networkName})] has not sent a heartbeat for more than [(${maxUnavailability})].
+Last heartbeat: [(${lastHeartbeatAt})].
+Check that the machine with the agent is running and has access to the internet. You will get another message when the agent is back online.
+
+Open network: [(${networkUrl})]
