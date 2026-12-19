@@ -13,6 +13,36 @@
             />
             {{ NotificationChannelLabels[channel] }}
           </label>
+          @if (channel === NotificationChannel.TELEGRAM && telegramLink(); as telegram) {
+            <div class="telegram-link">
+              @if (telegram.linked) {
+                <span class="badge success">Connected</span>
+                <button type="button" class="action-button" (click)="disconnectTelegram()">
+                  Disconnect
+                </button>
+              } @else {
+                <span class="badge neutral">Not connected</span>
+                @if (telegramLinkingStarted()) {
+                  <button type="button" class="action-button" (click)="refreshTelegramLink()">
+                    Refresh status
+                  </button>
+                } @else {
+                  <button type="button" class="action-button primary" (click)="connectTelegram()">
+                    Connect
+                  </button>
+                }
+              }
+            </div>
+            @if (!telegram.linked) {
+              <p class="telegram-hint">
+                @if (telegramLinkingStarted()) {
+                  Press Start in Telegram, then refresh the status.
+                } @else {
+                  Connect your account to receive notifications.
+                }
+              </p>
+            }
+          }
         </div>
       }
     } @else {

@@ -76,6 +76,26 @@ web-api reaches the model at `AI_API_URL`, set to `http://nh-ai-model:8000` by t
 | `SPRING_MAIL_USERNAME` | SMTP username |
 | `SPRING_MAIL_PASSWORD` | SMTP password |
 
+#### Telegram
+
+| Variable | Description |
+|----------|-------------|
+| `TELEGRAM_BOT_TOKEN` | Bot token from [@BotFather](https://t.me/BotFather) (`/newbot`) |
+| `TELEGRAM_BOT_USERNAME` | Bot username without `@`, used in the link that connects a user account |
+| `TELEGRAM_WEBHOOK_SECRET` | Random secret, Telegram sends it in the `X-Telegram-Bot-Api-Secret-Token` header (e.g. `openssl rand -hex 32`) |
+
+Without `TELEGRAM_BOT_USERNAME` the channel is skipped and nothing is sent.
+
+Register the webhook once, after web-api is reachable from the internet over HTTPS (locally use a tunnel, e.g. `ngrok http 8080`). Run it again if the URL changes:
+
+```bash
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
+  -d "url=https://<your-host>/api/telegram/webhook" \
+  -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+```
+
+Check it with `getWebhookInfo`. Then a user connects Telegram in notification preferences: **Connect**, open the bot link, press **Start**.
+
 ## Running
 
 From the project root directory:
