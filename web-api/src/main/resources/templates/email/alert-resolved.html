@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open network', ${networkUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+  <p style="margin:0 0 12px 0;">Task #<strong th:text="${taskId}">taskId</strong> of device <strong th:text="${deviceName}">deviceName</strong> in network <strong th:text="${networkName}">networkName</strong> is back to normal.</p>
+  <p style="margin:0 0 12px 0;">Resolved condition: <strong th:text="${condition}">condition</strong></p>
+</section>
+</body>
+</html>

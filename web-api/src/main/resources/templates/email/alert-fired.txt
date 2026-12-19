@@ -1,0 +1,7 @@
+[(${subject})]
+
+Task #[(${taskId})] of device [(${deviceName})] in network [(${networkName})] met the alert condition:
+[(${condition})]
+[# th:if="${value != null}"]Current value: [(${value})][/]
+
+Open network: [(${networkUrl})]

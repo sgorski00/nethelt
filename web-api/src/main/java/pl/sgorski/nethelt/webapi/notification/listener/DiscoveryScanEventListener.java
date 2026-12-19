@@ -1,5 +1,6 @@
 package pl.sgorski.nethelt.webapi.notification.listener;
 
+import java.util.HashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -7,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import pl.sgorski.nethelt.webapi.features.discovery.dto.event.DiscoveryScanStatusChangedEvent;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.command.NotificationCommand;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationPreferencesService;
@@ -27,30 +29,38 @@ public class DiscoveryScanEventListener {
     switch (event.status()) {
       case COMPLETED ->
           send(
-              new NotificationCommand(
-                  event.userId(),
-                  "[Nethelt] Network scan finished",
-                  String.format(
-                      "Scan of network %s has finished. Found devices: %d.",
-                      event.networkName(), event.resultCount())));
+              event,
+              NotificationType.SCAN_FINISHED,
+              "[Nethelt] Network scan finished",
+              String.format(
+                  "Scan of network %s has finished. Found devices: %d.",
+                  event.networkName(), event.resultCount()));
       case FAILED ->
           send(
-              new NotificationCommand(
-                  event.userId(),
-                  "[Nethelt] Network scan failed",
-                  String.format(
-                      "Scan of network %s has failed: %s",
-                      event.networkName(), event.failureReason())));
+              event,
+              NotificationType.SCAN_FAILED,
+              "[Nethelt] Network scan failed",
+              String.format("Scan of network %s has failed.", event.networkName()));
       case TIMED_OUT ->
           send(
-              new NotificationCommand(
-                  event.userId(),
-                  "[Nethelt] Network scan timed out",
-                  String.format(
-                      "Scan of network %s did not finish in time. You can start a new scan.",
-                      event.networkName())));
+              event,
+              NotificationType.SCAN_TIMED_OUT,
+              "[Nethelt] Network scan timed out",
+              String.format("Scan of network %s did not finish in time.", event.networkName()));
       case PENDING, RUNNING -> {}
     }
+  }
+
+  private void send(
+      DiscoveryScanStatusChangedEvent event, NotificationType type, String title, String content) {
+    var variables = new HashMap<String, String>();
+    variables.put("networkId", String.valueOf(event.networkId()));
+    variables.put("networkName", event.networkName());
+    variables.put("resultCount", String.valueOf(event.resultCount()));
+    if (event.failureReason() != null) {
+      variables.put("failureReason", event.failureReason());
+    }
+    send(new NotificationCommand(event.userId(), type, title, content, variables));
   }
 
   private void send(NotificationCommand command) {

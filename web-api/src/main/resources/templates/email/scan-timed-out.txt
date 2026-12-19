@@ -1,0 +1,6 @@
+[(${subject})]
+
+The scan of network [(${networkName})] did not finish in time.
+Check that the agent of this network is online, then start a new scan from the network page.
+
+Open network: [(${networkUrl})]

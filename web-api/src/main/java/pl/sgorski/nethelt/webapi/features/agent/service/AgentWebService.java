@@ -55,7 +55,8 @@ public class AgentWebService {
     agent.changeToken(hashedToken);
     var network = agent.getNetwork();
     eventPublisher.publishEvent(
-        new AgentTokenRenewedEvent(network.getUser().getId(), network.getName(), agent.getName()));
+        new AgentTokenRenewedEvent(
+            network.getUser().getId(), network.getId(), network.getName(), agent.getName()));
     return token;
   }
 
@@ -80,7 +81,11 @@ public class AgentWebService {
     var network = agent.getNetwork();
     eventPublisher.publishEvent(
         new AgentStatusChangedEvent(
-            network.getUser().getId(), network.getName(), agent.getName(), status));
+            network.getUser().getId(),
+            network.getId(),
+            network.getName(),
+            agent.getName(),
+            status));
     return agent;
   }
 

@@ -59,7 +59,7 @@ public class AgentAvailabilityServiceTests {
     verify(eventPublisher)
         .publishEvent(
             new AgentOfflineEvent(
-                null, "Test Network", "Test Agent", LAST_HEARTBEAT, Duration.ofMinutes(5)));
+                null, 1L, "Test Network", "Test Agent", LAST_HEARTBEAT, Duration.ofMinutes(5)));
     verify(eventPublisher)
         .publishEvent(
             new AgentConnectionStateChangedEvent(null, 1L, 1L, AgentConnectionState.OFFLINE));

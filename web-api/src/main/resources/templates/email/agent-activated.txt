@@ -1,0 +1,6 @@
+[(${subject})]
+
+Agent [(${agentName})] in network [(${networkName})] has been activated.
+It can connect to Nethelt and send monitoring results again.
+
+Open network: [(${networkUrl})]

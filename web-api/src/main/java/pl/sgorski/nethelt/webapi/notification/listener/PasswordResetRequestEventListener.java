@@ -1,5 +1,6 @@
 package pl.sgorski.nethelt.webapi.notification.listener;
 
+import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import pl.sgorski.nethelt.webapi.features.auth.dto.event.PasswordResetRequestEvent;
 import pl.sgorski.nethelt.webapi.notification.domain.Notification;
 import pl.sgorski.nethelt.webapi.notification.domain.NotificationChannel;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.command.NotificationCommand;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationService;
@@ -38,16 +40,13 @@ public class PasswordResetRequestEventListener {
   }
 
   private Notification createNotification(PasswordResetRequestEvent event) {
-    var content =
-        String.format(
-            """
-                        Hi!
-                        We received a request to reset your password.
-                        If you did not make this request, please ignore this email. Otherwise, you can reset your password using the following link: %s
-                        """,
-            event.resetLink());
     var command =
-        new NotificationCommand(event.userId(), "[Nethelt] Password Reset Request", content);
+        new NotificationCommand(
+            event.userId(),
+            NotificationType.PASSWORD_RESET,
+            "[Nethelt] Password Reset Request",
+            "A link to reset your password has been sent to your email.",
+            Map.of("resetLink", event.resetLink()));
     return notificationService.create(command);
   }
 }

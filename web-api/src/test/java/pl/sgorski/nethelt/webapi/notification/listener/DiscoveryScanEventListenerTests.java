@@ -99,7 +99,8 @@ public class DiscoveryScanEventListenerTests {
                     command.userId().equals(1L)
                         && command.title().equals(title)
                         && command.content().contains("Home")
-                        && command.content().contains(detail)));
+                        && (command.content().contains(detail)
+                            || command.variables().containsValue(detail))));
     verify(notificationDeliveryService)
         .send(
             notification, notification.getUser().getNotificationPreferences().getEnabledChannels());

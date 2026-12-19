@@ -81,6 +81,7 @@ public class AlertEvaluationService {
     var network = device.getNetwork();
     return new AlertFiredEvent(
         network.getUser().getId(),
+        network.getId(),
         network.getName(),
         device.getName(),
         rule.getTask().getId(),
@@ -93,6 +94,7 @@ public class AlertEvaluationService {
     var network = device.getNetwork();
     return new AlertResolvedEvent(
         network.getUser().getId(),
+        network.getId(),
         network.getName(),
         device.getName(),
         rule.getTask().getId(),

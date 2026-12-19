@@ -1,5 +1,6 @@
 package pl.sgorski.nethelt.webapi.notification.listener;
 
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -8,6 +9,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import pl.sgorski.nethelt.webapi.features.auth.dto.event.AccountCreatedEvent;
 import pl.sgorski.nethelt.webapi.notification.domain.Notification;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.command.NotificationCommand;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationPreferencesService;
@@ -47,8 +49,10 @@ public class AccountCreatedEventListener {
     var command =
         new NotificationCommand(
             userId,
+            NotificationType.WELCOME,
             "Welcome in Nethelt!",
-            "Thank you for creating an account. You can log in now.");
+            "Thank you for creating an account. You can log in now.",
+            Map.of());
     return notificationService.create(command);
   }
 }

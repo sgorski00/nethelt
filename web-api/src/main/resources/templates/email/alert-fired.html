@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout.html :: layout(~{::section}, 'Open network', ${networkUrl})}">
+<body>
+<section>
+  <h1 style="margin:0 0 16px 0;font-size:20px;" th:text="${subject}">Title</h1>
+  <p style="margin:0 0 12px 0;">Task #<strong th:text="${taskId}">taskId</strong> of device <strong th:text="${deviceName}">deviceName</strong> in network <strong th:text="${networkName}">networkName</strong> met the alert condition:</p>
+  <p style="margin:0 0 12px 0;padding:12px 16px;background-color:#fef2f2;border-radius:6px;"><strong th:text="${condition}">condition</strong></p>
+  <p th:if="${value != null}" style="margin:0 0 12px 0;">Current value: <strong th:text="${value}">value</strong></p>
+</section>
+</body>
+</html>
