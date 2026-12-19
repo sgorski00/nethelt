@@ -6,7 +6,8 @@ import pl.sgorski.nethelt.webapi.exception.notification.NotificationChannelNotFo
 
 public enum NotificationChannel {
   EMAIL,
-  WEBSOCKET;
+  WEBSOCKET,
+  TELEGRAM;
 
   @JsonCreator
   public static NotificationChannel fromString(String value) {

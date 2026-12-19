@@ -60,6 +60,7 @@ public class SecurityConfig {
                         "/oauth2/**",
                         "/login/oauth2/**",
                         "/client/agent/authenticate",
+                        "/telegram/webhook",
                         WebSocketConfig.ENDPOINT)
                     .permitAll()
                     .requestMatchers("/auth/**")
