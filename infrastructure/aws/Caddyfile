@@ -1,0 +1,34 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	@internalActuator {
+		path /api/actuator /api/actuator/*
+		not path /api/actuator/health /api/actuator/health/*
+	}
+
+	handle @internalActuator {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy nh-web-api:8080 {
+			# Spring trusts these headers, and Caddy would pass them on from the client
+			header_up -Forwarded
+			header_up -X-Forwarded-Prefix
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

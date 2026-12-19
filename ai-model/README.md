@@ -233,7 +233,7 @@ Things to remember when calling `predict`:
 
 ## HTTP API
 
-The model is served as an HTTP API: on AWS Lambda behind a Function URL, and locally as a plain HTTP server with exactly the same requests and answers. Every request needs the `X-Api-Key` header.
+The model is served as an HTTP API: on AWS Lambda behind a Function URL, and locally as a plain HTTP server with exactly the same requests and answers. Every request except `GET /health` needs the `X-Api-Key` header.
 
 `POST /predict`
 
@@ -257,7 +257,7 @@ The answer has `model_version` and `results`, one per window in the order of the
 | 401 | missing or wrong `X-Api-Key` |
 | 404 | unknown path |
 
-`GET /health` answers `{"status": "UP", "model_version": "..."}`.
+`GET /health` answers `{"status": "UP", "model_version": "..."}` without a key, so uptime monitors can call it.
 
 ### Running it locally
 

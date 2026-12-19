@@ -86,7 +86,7 @@ def main():
         "predict answers 200": status == 200,
         "one result per window": len(anomalies) == len(PREDICT_REQUEST["windows"]),
         "slow router becomes an anomaly": anomalies[-1:] == [True] and not anomalies[0],
-        "wrong key is rejected": call(args.mode, args.url, "wrong", "GET", "/health")[0] == 401,
+        "wrong key is rejected": call(args.mode, args.url, "wrong", "POST", "/predict", PREDICT_REQUEST)[0] == 401,
         "health answers 200": call(args.mode, args.url, args.api_key, "GET", "/health")[0] == 200,
     }
     if args.mode == "lambda":

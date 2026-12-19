@@ -65,6 +65,10 @@ bg-client runtime flow (spans several classes):
 
 HTTP clients are declarative Spring `@HttpExchange` interfaces registered in `webclient/config/HttpClientConfig` (`@ImportHttpServices`, group `web-api`). Base URL is set at build time from the `nethelt.api-url` Maven property (resource filtering of `@nethelt.api-url@`, default `http://localhost:8080/api`), users cannot change it. Non-2xx responses become `WebClientException` via `WebApiResponseErrorHandler`.
 
+## Deployment
+
+AWS production setup is in `infrastructure/aws` (see its README): one EC2 server with its own Compose file (Caddy + frontend, web-api, PostgreSQL), deployed by the manual `deploy.yml` workflow. The server build of the frontend (`--configuration production,server`) calls the API on its own origin.
+
 ## Conventions
 
 - Format with google-java-format via Spotless (2-space indent). Run `mvn spotless:apply` before committing; the PR check fails otherwise.

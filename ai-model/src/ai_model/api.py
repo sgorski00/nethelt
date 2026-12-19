@@ -28,14 +28,14 @@ class BadRequest(ValueError):
 
 
 def handle(event: dict, artifact: ModelArtifact, api_key: str) -> dict:
-    headers = {name.lower(): value for name, value in (event.get("headers") or {}).items()}
-    if not api_key or not hmac.compare_digest(headers.get(API_KEY_HEADER, "").encode(), api_key.encode()):
-        return response(401, {"error": "Missing or wrong API key"})
-
     method = event.get("requestContext", {}).get("http", {}).get("method", "")
     path = event.get("rawPath", "")
     if (method, path) == ("GET", "/health"):
         return response(200, {"status": "UP", "model_version": artifact.version})
+
+    headers = {name.lower(): value for name, value in (event.get("headers") or {}).items()}
+    if not api_key or not hmac.compare_digest(headers.get(API_KEY_HEADER, "").encode(), api_key.encode()):
+        return response(401, {"error": "Missing or wrong API key"})
     if (method, path) != ("POST", "/predict"):
         return response(404, {"error": f"No endpoint {method} {path}"})
 
