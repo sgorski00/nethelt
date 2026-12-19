@@ -1,0 +1,87 @@
+name: nethelt
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-security: &security
+  - no-new-privileges: true
+
+services:
+  nh-postgres:
+    image: postgres:18.2-alpine
+    container_name: nh-postgres
+    restart: unless-stopped
+    security_opt: *security
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - nh-postgres-data:/var/lib/postgresql/18/docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 384m
+    logging: *logging
+
+  nh-web-api:
+    image: ghcr.io/sgorski00/nethelt-web-api:${IMAGE_TAG}
+    container_name: nh-web-api
+    restart: unless-stopped
+    security_opt: *security
+    user: "10001:10001"
+    cap_drop: [ALL]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://nh-postgres:5432/${POSTGRES_DB}
+      DATABASE_USERNAME: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      FRONTEND_URL: https://${DOMAIN}
+      FRONTEND_OAUTH2_SUCCESS_URL: https://${DOMAIN}/oauth2/success
+      FRONTEND_OAUTH2_FAILURE_URL: https://${DOMAIN}/oauth2/failure
+      PASSWORD_RESET_CONFIRM_URL: https://${DOMAIN}/password-reset/confirm
+      ALLOWED_CORS_ORIGINS: https://${DOMAIN}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+      LOGGING_LEVEL_PL_SGORSKI_NETHELT: INFO
+      # a broken SMTP server must not report the whole API as down
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+    depends_on:
+      nh-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:8080/api/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    mem_limit: 1g
+    logging: *logging
+
+  nh-web:
+    image: ghcr.io/sgorski00/nethelt-web:${IMAGE_TAG}
+    container_name: nh-web
+    restart: unless-stopped
+    security_opt: *security
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-${DOMAIN}}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - nh-caddy-data:/data
+      - nh-caddy-config:/config
+    depends_on:
+      - nh-web-api
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  nh-postgres-data:
+  nh-caddy-data:
+  nh-caddy-config:

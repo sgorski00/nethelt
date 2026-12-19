@@ -1,0 +1,6 @@
+*
+!frontend
+!infrastructure/aws/Caddyfile
+frontend/node_modules
+frontend/dist
+frontend/.angular

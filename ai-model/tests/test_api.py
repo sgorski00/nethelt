@@ -85,8 +85,8 @@ def test_invalid_request_gives_bad_request(artifact, body, message):
     assert message in response["error"]
 
 
-def test_health_shows_model_version(artifact):
-    status, body = call(artifact, method="GET", path="/health")
+def test_health_shows_model_version_without_api_key(artifact):
+    status, body = call(artifact, method="GET", path="/health", api_key=None)
 
     assert (status, body["model_version"]) == (200, "test-1")
 
