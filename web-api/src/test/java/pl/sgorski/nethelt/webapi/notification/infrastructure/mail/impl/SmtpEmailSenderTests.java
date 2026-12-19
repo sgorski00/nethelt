@@ -18,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.util.ReflectionTestUtils;
 import pl.sgorski.nethelt.webapi.exception.notification.EmailSendingException;
 import pl.sgorski.nethelt.webapi.notification.infrastructure.mail.EmailMessage;
 
@@ -46,6 +47,17 @@ public class SmtpEmailSenderTests {
     collectContent(mimeMessage, parts);
     assertTrue(parts.contains("Body"));
     assertTrue(parts.contains("<p>Body</p>"));
+  }
+
+  @Test
+  void send_shouldSetConfiguredSenderAddress() throws Exception {
+    mimeMessage = new MimeMessage((Session) null);
+    when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+    ReflectionTestUtils.setField(emailSender, "senderAddress", "NetHelt <no-reply@example.com>");
+
+    emailSender.send(email("john@example.com"));
+
+    assertEquals("NetHelt <no-reply@example.com>", mimeMessage.getFrom()[0].toString());
   }
 
   private static EmailMessage email(String to) {
