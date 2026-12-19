@@ -152,8 +152,11 @@ done | grep -oE -- '-> (java|jdk)\.[a-z.]+' | sort -u
 | Tag `client-v<MAJOR.MINOR.PATCH>` | GitHub release with the Linux/macOS archives, the Windows installer, `install.sh` and `SHA256SUMS` (the Windows core zip is not published) |
 | Pull request changing `desktop-client/**` | Workflow artifact `nethelt-desktop-client-1.0.0` |
 | Manual run (*Actions > Desktop client release > Run workflow*) | Workflow artifact `nethelt-desktop-client-<version>` |
+| Manual run on `main` with **publish** checked | Tag `client-v<version>` and the same GitHub release as for a pushed tag |
 
-The Web API URL of releases comes from the `NETHELT_API_URL` repository variable (*Settings > Secrets and variables > Actions > Variables*). Releases fail without it, pull requests and manual runs fall back to `http://localhost:8080/api`.
+The Web API URL of releases comes from the `NETHELT_API_URL` repository variable (*Settings > Secrets and variables > Actions > Variables*). Releases fail unless it is an `https://` address, pull requests and test runs fall back to `http://localhost:8080/api`.
+
+The easiest way to release is the manual run with **publish**. Pushing the tag works too:
 
 ```bash
 git tag client-v1.2.3
