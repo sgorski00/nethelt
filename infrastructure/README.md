@@ -75,6 +75,7 @@ web-api reaches the model at `AI_API_URL`, set to `http://nh-ai-model:8000` by t
 | `SPRING_MAIL_PORT` | SMTP server port |
 | `SPRING_MAIL_USERNAME` | SMTP username |
 | `SPRING_MAIL_PASSWORD` | SMTP password |
+| `MAIL_FROM` | Sender address, needed when the user name is not an email address |
 
 #### Telegram
 
