@@ -1,6 +1,6 @@
 name: Desktop client release
 
-# Tag client-v<MAJOR.MINOR.PATCH> publishes a GitHub release.
+# Tag client-v<MAJOR.MINOR.PATCH>, or a manual run with "publish", publishes a GitHub release.
 on:
   push:
     tags:
@@ -14,9 +14,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version for a test build (numeric MAJOR.MINOR.PATCH, MAJOR >= 1)'
+        description: 'Version (numeric MAJOR.MINOR.PATCH, MAJOR >= 1)'
         required: true
         default: '1.0.0'
+      publish:
+        description: 'Publish a GitHub release (main only), otherwise a test build'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,12 +34,15 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - name: Resolve version
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
           NETHELT_API_URL: ${{ vars.NETHELT_API_URL }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             version="${GITHUB_REF_NAME#client-v}"
@@ -48,11 +55,26 @@ jobs:
             echo "::error::Version must be MAJOR.MINOR.PATCH with MAJOR >= 1, got '$version'"
             exit 1
           fi
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ -z "$NETHELT_API_URL" ]; then
-            echo "::error::Repository variable NETHELT_API_URL is required for releases"
+          publish=false
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            publish=true
+          elif [ "$INPUT_PUBLISH" = "true" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Releases can be published only from main"
+              exit 1
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/client-v$version" >/dev/null 2>&1; then
+              echo "::error::Tag client-v$version already exists, use a new version"
+              exit 1
+            fi
+            publish=true
+          fi
+          if [ "$publish" = "true" ] && [[ "$NETHELT_API_URL" != https://* ]]; then
+            echo "::error::Releases need the repository variable NETHELT_API_URL with an https:// address"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   # jpackage and Inno Setup cannot cross-compile, every platform is built on its own runner
   build:
@@ -210,7 +232,7 @@ jobs:
           cat SHA256SUMS
 
       - name: Upload test bundle
-        if: github.ref_type != 'tag'
+        if: needs.prepare.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: nethelt-desktop-client-${{ needs.prepare.outputs.version }}
@@ -218,12 +240,14 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+        if: needs.prepare.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* \
+          # creates the tag on this commit when it does not exist yet
+          gh release create "client-v$VERSION" release/* \
+            --target "$GITHUB_SHA" \
             --title "Desktop client $VERSION" \
             --generate-notes \
             --latest
