@@ -7,6 +7,11 @@
       <p class="error-message">{{ errorMessage }}</p>
     </div>
   }
+  @if (successMessage(); as message) {
+    <div class="message-box">
+      <p class="success-message">{{ message }}</p>
+    </div>
+  }
   <div class="content-details-body">
     <app-filters-panel [active]="hasFilters()">
       <div class="filters-panel">
@@ -93,7 +98,20 @@
                 <tr>
                   <td>{{ user.email }}</td>
                   <td>{{ user.username ?? '-' }}</td>
-                  <td>{{ USER_ROLE_LABELS[user.role] }}</td>
+                  <td>
+                    <select
+                      [attr.aria-label]="'Role of ' + user.email"
+                      [disabled]="!canChangeRole(user)"
+                      [title]="isOwnAccount(user) ? 'You cannot change your own role' : ''"
+                      (change)="onUserRoleChange(user, $event)"
+                    >
+                      @for (role of roles; track role) {
+                        <option [value]="role" [selected]="role === user.role">
+                          {{ USER_ROLE_LABELS[role] }}
+                        </option>
+                      }
+                    </select>
+                  </td>
                   <td>
                     @if (user.isLocal) {
                       <span class="badge">Password</span>

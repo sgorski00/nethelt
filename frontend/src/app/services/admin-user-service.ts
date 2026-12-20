@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PageResponse } from '../models/general/page-response';
-import { AdminUser, AdminUserFilter } from '../models/admin/admin-user';
+import { AdminUser, AdminUserFilter, UserRole } from '../models/admin/admin-user';
 
 @Injectable({
   providedIn: 'root',
@@ -27,5 +27,9 @@ export class AdminUserService {
     if (filter.status) params = params.set('status', filter.status);
 
     return this.httpClient.get<PageResponse<AdminUser>>(this.usersUrl, { params });
+  }
+
+  public changeRole(userId: number, role: UserRole): Observable<AdminUser> {
+    return this.httpClient.patch<AdminUser>(`${this.usersUrl}/${userId}/role`, { role });
   }
 }

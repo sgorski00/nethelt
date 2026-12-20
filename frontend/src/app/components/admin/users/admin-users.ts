@@ -3,9 +3,11 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { catchError, of, switchMap } from 'rxjs';
 import { AdminUserService } from '../../../services/admin-user-service';
+import { AuthService } from '../../../services/auth-service';
 import {
   ACCOUNT_STATUS_LABELS,
   AccountStatus,
+  AdminUser,
   USER_ROLE_LABELS,
   UserRole,
 } from '../../../models/admin/admin-user';
@@ -19,6 +21,7 @@ import { Pagination } from '../../shared/pagination/pagination';
 })
 export class AdminUsers {
   private readonly adminUserService = inject(AdminUserService);
+  private readonly authService = inject(AuthService);
 
   protected readonly roles = Object.values(UserRole);
   protected readonly statuses = Object.values(AccountStatus);
@@ -28,6 +31,9 @@ export class AdminUsers {
   protected readonly pageSizes = [10, 20, 50, 100];
 
   protected readonly errorMessage = signal('');
+  protected readonly successMessage = signal('');
+  protected readonly changingRoleUserId = signal<number | null>(null);
+  private readonly reloadCount = signal(0);
   protected readonly searchInput = signal('');
   private readonly search = signal('');
   protected readonly selectedRole = signal<UserRole | ''>('');
@@ -50,6 +56,7 @@ export class AdminUsers {
         sort: this.sort(),
         page: this.page(),
         size: this.pageSize(),
+        reload: this.reloadCount(),
       })),
     ).pipe(
       switchMap(({ filter, sort, page, size }) =>
@@ -62,6 +69,41 @@ export class AdminUsers {
       ),
     ),
   );
+
+  protected isOwnAccount(user: AdminUser): boolean {
+    return user.id === this.authService.currentUserId();
+  }
+
+  protected canChangeRole(user: AdminUser): boolean {
+    return (
+      user.status === AccountStatus.ACTIVE &&
+      !this.isOwnAccount(user) &&
+      this.changingRoleUserId() === null
+    );
+  }
+
+  protected onUserRoleChange(user: AdminUser, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const role = select.value as UserRole;
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.changingRoleUserId.set(user.id);
+    this.adminUserService.changeRole(user.id, role).subscribe({
+      next: (changed) => {
+        this.changingRoleUserId.set(null);
+        this.successMessage.set(
+          `Role of ${changed.email} changed to ${USER_ROLE_LABELS[changed.role]}. ` +
+            'It applies on their next token refresh.',
+        );
+        this.reloadCount.update((count) => count + 1);
+      },
+      error: (err) => {
+        this.changingRoleUserId.set(null);
+        select.value = user.role;
+        this.errorMessage.set(`Failed to change role: ${err.error?.detail ?? err.message}`);
+      },
+    });
+  }
 
   protected onSearchInput(event: Event): void {
     this.searchInput.set((event.target as HTMLInputElement).value);

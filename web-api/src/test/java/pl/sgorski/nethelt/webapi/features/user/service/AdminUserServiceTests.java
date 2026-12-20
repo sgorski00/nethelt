@@ -11,6 +11,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.features.user.domain.AccountStatus;
 import pl.sgorski.nethelt.webapi.features.user.domain.Profile;
@@ -66,6 +68,59 @@ class AdminUserServiceTests extends PostgresIntegrationTest {
   @Test
   void getUsers_shouldTreatLikeWildcardsAsText() {
     assertEquals(List.of(), findNames(filter("%", null, null)));
+  }
+
+  @Test
+  void changeRole_shouldPromoteUserToAdmin() {
+    var admin = findUser("bob");
+    var alice = findUser("alice");
+
+    adminUserService.changeRole(admin.getId(), alice.getId(), Role.ADMIN);
+    entityManager.flush();
+    entityManager.clear();
+
+    assertEquals(Role.ADMIN, entityManager.find(User.class, alice.getId()).getRole());
+  }
+
+  @Test
+  void changeRole_shouldDemoteOtherAdminToUser() {
+    var admin = findUser("bob");
+    var otherAdmin = TestUserFactory.createAdmin("erin" + DOMAIN);
+    entityManager.persist(otherAdmin);
+
+    var changed = adminUserService.changeRole(admin.getId(), otherAdmin.getId(), Role.USER);
+
+    assertEquals(Role.USER, changed.getRole());
+  }
+
+  @Test
+  void changeRole_shouldKeepAdminRole_whenAdminTriesToRemoveOwnRole() {
+    var admin = findUser("bob");
+
+    assertThrows(
+        OwnAdminRoleRemovalNotAllowedException.class,
+        () -> adminUserService.changeRole(admin.getId(), admin.getId(), Role.USER));
+    entityManager.flush();
+    entityManager.clear();
+
+    assertEquals(Role.ADMIN, entityManager.find(User.class, admin.getId()).getRole());
+  }
+
+  @Test
+  void changeRole_shouldThrow_whenUserIsDeleted() {
+    var admin = findUser("bob");
+    var deleted = findUser("dave");
+
+    assertThrows(
+        UserNotFoundException.class,
+        () -> adminUserService.changeRole(admin.getId(), deleted.getId(), Role.ADMIN));
+  }
+
+  private User findUser(String name) {
+    return entityManager
+        .createQuery("select u from User u where u.email = :email", User.class)
+        .setParameter("email", name + DOMAIN)
+        .getSingleResult();
   }
 
   private static UserFilterCommand filter(String search, Role role, AccountStatus status) {

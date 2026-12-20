@@ -8,6 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
+import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
 import pl.sgorski.nethelt.webapi.features.user.dto.command.UserFilterCommand;
 import pl.sgorski.nethelt.webapi.features.user.repository.UserRepository;
@@ -17,6 +19,7 @@ import pl.sgorski.nethelt.webapi.features.user.repository.UserRepository;
 public class AdminUserService {
 
   private final UserRepository userRepository;
+  private final UserService userService;
 
   @Transactional(readOnly = true)
   public Page<User> getUsers(UserFilterCommand filter, Pageable pageable) {
@@ -31,5 +34,15 @@ public class AdminUserService {
       specification = specification.and(hasStatus(filter.status()));
     }
     return userRepository.findAll(specification, pageable);
+  }
+
+  @Transactional
+  public User changeRole(Long adminId, Long userId, Role role) {
+    if (adminId.equals(userId) && role != Role.ADMIN) {
+      throw new OwnAdminRoleRemovalNotAllowedException();
+    }
+    var user = userService.getUserWithProfileAndIdentities(userId);
+    user.changeRole(role);
+    return user;
   }
 }
