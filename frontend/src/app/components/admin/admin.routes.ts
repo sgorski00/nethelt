@@ -10,6 +10,10 @@ export const adminRoutes: Routes = [
         path: 'users',
         loadComponent: () => import('./users/admin-users').then((m) => m.AdminUsers),
       },
+      {
+        path: 'error-logs',
+        loadComponent: () => import('./error-logs/admin-error-logs').then((m) => m.AdminErrorLogs),
+      },
     ],
   },
 ];

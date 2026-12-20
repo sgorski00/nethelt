@@ -1,0 +1,123 @@
+<div class="content-details">
+  <div class="content-details-header">
+    <h2>Error logs</h2>
+    <button type="button" (click)="refresh()">
+      <i class="fa-solid fa-rotate-right"></i> Refresh
+    </button>
+  </div>
+  @if (errorMessage(); as errorMessage) {
+    <div class="message-box">
+      <p class="error-message">{{ errorMessage }}</p>
+    </div>
+  }
+  <div class="content-details-body">
+    <app-filters-panel [active]="hasFilters()">
+      <div class="filters-panel">
+        <div class="filters">
+          <label>
+            Text:
+            <input
+              type="text"
+              placeholder="Message, logger, path or stack trace"
+              [value]="searchInput()"
+              (input)="onSearchInput($event)"
+              (keydown.enter)="applySearch()"
+            />
+          </label>
+
+          <label>
+            From:
+            <input type="datetime-local" [value]="from()" (change)="onFromChange($event)" />
+          </label>
+
+          <label>
+            To:
+            <input type="datetime-local" [value]="to()" (change)="onToChange($event)" />
+          </label>
+
+          <button type="button" (click)="applySearch()">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
+          </button>
+
+          <button type="button" [disabled]="!hasFilters()" (click)="clearFilters()">
+            <i class="fa-solid fa-xmark"></i> Clear
+          </button>
+        </div>
+
+        <div class="filters">
+          <label>
+            Sort by:
+            <select [value]="sort()" (change)="onSortChange($event)">
+              <option value="occurredAt,desc">Newest</option>
+              <option value="occurredAt,asc">Oldest</option>
+            </select>
+          </label>
+
+          <label>
+            Per page:
+            <select [value]="pageSize()" (change)="onPageSizeChange($event)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </div>
+    </app-filters-panel>
+
+    @if (errorLogs(); as errorLogPage) {
+      @if (errorLogPage.content.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Message</th>
+                <th>Logger</th>
+                <th>Request</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (errorLog of errorLogPage.content; track errorLog.id) {
+                <tr>
+                  <td class="error-log-time">
+                    {{ errorLog.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}
+                  </td>
+                  <td class="error-log-message" [title]="errorLog.message">
+                    {{ errorLog.message }}
+                  </td>
+                  <td class="error-log-logger mono" [title]="errorLog.logger">
+                    {{ errorLog.logger }}
+                  </td>
+                  <td class="mono">
+                    @if (errorLog.requestPath) {
+                      {{ errorLog.requestMethod }} {{ errorLog.requestPath }}
+                    } @else {
+                      -
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="action-button" (click)="openDetails(errorLog)">
+                      <i class="fa-solid fa-magnifying-glass"></i> Details
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalElements]="errorLogPage.totalElements"
+          (pageChange)="onPageChange($event)"
+        />
+      } @else {
+        <p>{{ hasFilters() ? 'No error logs match the filters.' : 'No error logs.' }}</p>
+      }
+    } @else if (errorLogs() === undefined) {
+      <p>Loading...</p>
+    }
+  </div>
+</div>
