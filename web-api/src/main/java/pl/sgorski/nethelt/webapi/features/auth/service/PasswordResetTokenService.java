@@ -28,13 +28,22 @@ public class PasswordResetTokenService {
     try {
       var user = userService.getUser(email);
       if (user.isLocal()) {
-        var expiration = authProperties.passwordResetTokenExpiration();
-        var token = new PasswordResetToken(user, Instant.now().plus(expiration));
-        var saved = passwordResetTokenRepository.save(token);
-        sendPasswordResetLink(saved.getToken(), user.getId());
+        generate(user, false);
       }
     } catch (UserNotFoundException ignored) {
     }
+  }
+
+  @Transactional
+  public void generateRequestedByAdmin(User user) {
+    generate(user, true);
+  }
+
+  private void generate(User user, boolean requestedByAdmin) {
+    var expiration = authProperties.passwordResetTokenExpiration();
+    var token = new PasswordResetToken(user, Instant.now().plus(expiration));
+    var saved = passwordResetTokenRepository.save(token);
+    sendPasswordResetLink(saved.getToken(), user.getId(), requestedByAdmin);
   }
 
   @Transactional
@@ -48,8 +57,9 @@ public class PasswordResetTokenService {
     return resetToken.getUser();
   }
 
-  private void sendPasswordResetLink(String token, Long userId) {
+  private void sendPasswordResetLink(String token, Long userId, boolean requestedByAdmin) {
     var redirectUrl = authProperties.passwordResetConfirmUrl() + "?token=" + token;
-    eventPublisher.publishEvent(new PasswordResetRequestEvent(userId, redirectUrl));
+    eventPublisher.publishEvent(
+        new PasswordResetRequestEvent(userId, redirectUrl, requestedByAdmin));
   }
 }

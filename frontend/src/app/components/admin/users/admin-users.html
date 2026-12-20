@@ -137,26 +137,37 @@
                     </span>
                   </td>
                   <td>
-                    @if (user.status === AccountStatus.ACTIVE) {
+                    <div class="user-actions">
                       <button
                         type="button"
-                        class="action-button danger"
-                        [disabled]="isOwnAccount(user) || changingStatusUserId() !== null"
-                        [title]="isOwnAccount(user) ? 'You cannot delete your own account' : ''"
-                        (click)="deleteUser(user)"
+                        class="action-button"
+                        [disabled]="!canResetPassword(user)"
+                        [title]="resetPasswordTitle(user)"
+                        (click)="resetPassword(user)"
                       >
-                        <i class="fa-solid fa-trash"></i> Delete
+                        <i class="fa-solid fa-key"></i> Reset password
                       </button>
-                    } @else {
-                      <button
-                        type="button"
-                        class="action-button success"
-                        [disabled]="changingStatusUserId() !== null"
-                        (click)="restoreUser(user)"
-                      >
-                        <i class="fa-solid fa-rotate-left"></i> Restore
-                      </button>
-                    }
+                      @if (user.status === AccountStatus.ACTIVE) {
+                        <button
+                          type="button"
+                          class="action-button danger"
+                          [disabled]="isOwnAccount(user) || changingStatusUserId() !== null"
+                          [title]="isOwnAccount(user) ? 'You cannot delete your own account' : ''"
+                          (click)="deleteUser(user)"
+                        >
+                          <i class="fa-solid fa-trash"></i> Delete
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="action-button success"
+                          [disabled]="changingStatusUserId() !== null"
+                          (click)="restoreUser(user)"
+                        >
+                          <i class="fa-solid fa-rotate-left"></i> Restore
+                        </button>
+                      }
+                    </div>
                   </td>
                 </tr>
               }

@@ -11,11 +11,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.LocalPasswordNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.RefreshTokenNotFoundException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ActiveAccountEmailConflictException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAccountDeletionNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
+import pl.sgorski.nethelt.webapi.features.auth.domain.PasswordResetToken;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.features.auth.service.RefreshTokenService;
 import pl.sgorski.nethelt.webapi.features.user.domain.AccountStatus;
@@ -192,6 +194,56 @@ class AdminUserServiceTests extends PostgresIntegrationTest {
     var alice = findUser("alice");
 
     assertThrows(UserNotFoundException.class, () -> adminUserService.restoreUser(alice.getId()));
+  }
+
+  @Test
+  void resetPassword_shouldCreateResetTokenAndRevokeRefreshTokens() {
+    var alice = findUser("alice");
+    var passwordHash = alice.getPassword();
+    var refreshToken = refreshTokenService.generateRefreshToken(alice).getToken();
+
+    adminUserService.resetPassword(alice.getId());
+    entityManager.flush();
+    entityManager.clear();
+
+    var resetTokens = findPasswordResetTokens(alice);
+    assertEquals(1, resetTokens.size());
+    assertTrue(resetTokens.getFirst().isValid());
+    assertEquals(passwordHash, entityManager.find(User.class, alice.getId()).getPassword());
+    assertThrows(
+        RefreshTokenNotFoundException.class,
+        () -> refreshTokenService.validateAndGetUser(refreshToken));
+  }
+
+  @Test
+  void resetPassword_shouldThrow_whenUserHasNoLocalPassword() {
+    var carol = findUser("carol");
+    var refreshToken = refreshTokenService.generateRefreshToken(carol).getToken();
+
+    assertThrows(
+        LocalPasswordNotAllowedException.class,
+        () -> adminUserService.resetPassword(carol.getId()));
+
+    assertTrue(findPasswordResetTokens(carol).isEmpty());
+    assertEquals(carol, refreshTokenService.validateAndGetUser(refreshToken));
+  }
+
+  @Test
+  void resetPassword_shouldThrow_whenUserIsDeleted() {
+    var deleted = findUser("dave");
+
+    assertThrows(
+        UserNotFoundException.class, () -> adminUserService.resetPassword(deleted.getId()));
+    assertTrue(findPasswordResetTokens(deleted).isEmpty());
+  }
+
+  private List<PasswordResetToken> findPasswordResetTokens(User user) {
+    return entityManager
+        .createQuery(
+            "select t from PasswordResetToken t where t.user.id = :userId",
+            PasswordResetToken.class)
+        .setParameter("userId", user.getId())
+        .getResultList();
   }
 
   private User findUser(String name) {

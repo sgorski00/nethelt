@@ -40,13 +40,22 @@ public class PasswordResetRequestEventListener {
   }
 
   private Notification createNotification(PasswordResetRequestEvent event) {
+    var variables = Map.of("resetLink", event.resetLink());
     var command =
-        new NotificationCommand(
-            event.userId(),
-            NotificationType.PASSWORD_RESET,
-            "[Nethelt] Password Reset Request",
-            "A link to reset your password has been sent to your email.",
-            Map.of("resetLink", event.resetLink()));
+        event.requestedByAdmin()
+            ? new NotificationCommand(
+                event.userId(),
+                NotificationType.ADMIN_PASSWORD_RESET,
+                "[Nethelt] Your password was reset by an administrator",
+                "An administrator reset your password. "
+                    + "Use the link sent to your email to choose a new one.",
+                variables)
+            : new NotificationCommand(
+                event.userId(),
+                NotificationType.PASSWORD_RESET,
+                "[Nethelt] Password Reset Request",
+                "A link to reset your password has been sent to your email.",
+                variables);
     return notificationService.create(command);
   }
 }

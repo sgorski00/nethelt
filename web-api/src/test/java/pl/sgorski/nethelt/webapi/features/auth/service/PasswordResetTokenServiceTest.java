@@ -2,6 +2,7 @@ package pl.sgorski.nethelt.webapi.features.auth.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 import java.time.Duration;
@@ -44,10 +45,30 @@ public class PasswordResetTokenServiceTest {
 
     var captor = ArgumentCaptor.forClass(PasswordResetToken.class);
     verify(passwordResetTokenRepository).save(captor.capture());
-    verify(eventPublisher).publishEvent(any(PasswordResetRequestEvent.class));
+    verify(eventPublisher)
+        .publishEvent(argThat((PasswordResetRequestEvent event) -> !event.requestedByAdmin()));
     var captured = captor.getValue();
     assertTrue(captured.isValid());
     assertEquals(user, captured.getUser());
+  }
+
+  @Test
+  void generateRequestedByAdmin_shouldSendResetLinkWithTokenAndAdminFlag() {
+    var user = TestUserFactory.createLocalUser();
+    when(authProperties.passwordResetTokenExpiration()).thenReturn(Duration.ofMinutes(60));
+    when(authProperties.passwordResetConfirmUrl()).thenReturn("http://localhost/reset");
+    when(passwordResetTokenRepository.save(any())).thenAnswer(i -> i.getArguments()[0]);
+
+    passwordResetTokenService.generateRequestedByAdmin(user);
+
+    var tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
+    var eventCaptor = ArgumentCaptor.forClass(PasswordResetRequestEvent.class);
+    verify(passwordResetTokenRepository).save(tokenCaptor.capture());
+    verify(eventPublisher).publishEvent(eventCaptor.capture());
+    assertEquals(
+        "http://localhost/reset?token=" + tokenCaptor.getValue().getToken(),
+        eventCaptor.getValue().resetLink());
+    assertTrue(eventCaptor.getValue().requestedByAdmin());
   }
 
   @Test

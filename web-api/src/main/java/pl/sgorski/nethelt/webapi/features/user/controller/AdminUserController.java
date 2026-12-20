@@ -69,4 +69,10 @@ public class AdminUserController {
     var user = adminUserService.restoreUser(userId);
     return ResponseEntity.ok(userMapper.toAdminResponse(user));
   }
+
+  @PostMapping("/{userId}/password-reset")
+  public ResponseEntity<Void> resetPassword(@PathVariable("userId") Long userId) {
+    adminUserService.resetPassword(userId);
+    return ResponseEntity.noContent().build();
+  }
 }
