@@ -3,19 +3,25 @@ package pl.sgorski.nethelt.webapi.features.alert_rule.scheduler;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import pl.sgorski.nethelt.webapi.features.alert_rule.service.AlertEvaluationService;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.JobSchedule;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.ScheduledJob;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AlertRuleEvaluationJob {
+public class AlertRuleEvaluationJob implements ScheduledJob {
 
   private final AlertEvaluationService alertEvaluationService;
 
-  @Scheduled(fixedDelayString = "${alert.evaluation.interval}")
-  public void evaluate() {
+  @Override
+  public JobSchedule schedule() {
+    return JobSchedule.fixedDelay("${alert.evaluation.interval}");
+  }
+
+  @Override
+  public void run() {
     try {
       var now = Instant.now();
       var ruleIds = alertEvaluationService.findRuleIdsToEvaluatePeriodically();

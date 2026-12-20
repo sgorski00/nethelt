@@ -18,7 +18,7 @@ public class NotificationDeliveryRetryJobTests {
 
   @Test
   void task_shouldRunWithoutErrors() {
-    assertDoesNotThrow(() -> notificationDeliveryRetryJob.retryFailedDeliveries());
+    assertDoesNotThrow(() -> notificationDeliveryRetryJob.run());
     verify(notificationDeliveryService).retryFailedDeliveries();
   }
 
@@ -28,6 +28,6 @@ public class NotificationDeliveryRetryJobTests {
         .when(notificationDeliveryService)
         .retryFailedDeliveries();
 
-    assertDoesNotThrow(() -> notificationDeliveryRetryJob.retryFailedDeliveries());
+    assertDoesNotThrow(() -> notificationDeliveryRetryJob.run());
   }
 }

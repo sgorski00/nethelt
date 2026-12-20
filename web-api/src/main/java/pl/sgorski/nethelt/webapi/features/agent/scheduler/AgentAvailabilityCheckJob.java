@@ -3,19 +3,25 @@ package pl.sgorski.nethelt.webapi.features.agent.scheduler;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import pl.sgorski.nethelt.webapi.features.agent.service.AgentAvailabilityService;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.JobSchedule;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.ScheduledJob;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AgentAvailabilityCheckJob {
+public class AgentAvailabilityCheckJob implements ScheduledJob {
 
   private final AgentAvailabilityService agentAvailabilityService;
 
-  @Scheduled(fixedDelayString = "${agent.availability.check-interval}")
-  public void checkAvailability() {
+  @Override
+  public JobSchedule schedule() {
+    return JobSchedule.fixedDelay("${agent.availability.check-interval}");
+  }
+
+  @Override
+  public void run() {
     try {
       var now = Instant.now();
       var agentIds = agentAvailabilityService.findAgentIdsToMarkOffline(now);

@@ -18,7 +18,7 @@ public class RefreshTokenCleanupJobTests {
 
   @Test
   void task_shouldRunWithoutErrors() {
-    assertDoesNotThrow(() -> refreshTokenCleanupJob.cleanUpInvalidTokens());
+    assertDoesNotThrow(() -> refreshTokenCleanupJob.run());
     verify(refreshTokenService).deleteInvalidTokens();
   }
 }

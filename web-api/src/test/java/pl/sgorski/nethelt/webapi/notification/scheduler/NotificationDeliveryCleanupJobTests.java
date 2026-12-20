@@ -18,7 +18,7 @@ public class NotificationDeliveryCleanupJobTests {
 
   @Test
   void task_shouldRunWithoutErrors() {
-    assertDoesNotThrow(() -> notificationDeliveryCleanupJob.cleanUpFinishedDeliveries());
+    assertDoesNotThrow(() -> notificationDeliveryCleanupJob.run());
     verify(notificationDeliveryService).deleteFinishedDeliveries();
   }
 
@@ -27,6 +27,6 @@ public class NotificationDeliveryCleanupJobTests {
     when(notificationDeliveryService.deleteFinishedDeliveries())
         .thenThrow(new RuntimeException("DB down"));
 
-    assertDoesNotThrow(() -> notificationDeliveryCleanupJob.cleanUpFinishedDeliveries());
+    assertDoesNotThrow(() -> notificationDeliveryCleanupJob.run());
   }
 }
