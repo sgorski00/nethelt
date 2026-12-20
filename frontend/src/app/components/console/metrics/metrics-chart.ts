@@ -2,6 +2,10 @@ import { TaskType } from '../../../models/tasks/task-type';
 
 export const CHART_GRID = { left: 56, right: 24, top: 40, bottom: 32 };
 
+// Zoom by gestures and by a slider under the chart, so narrow screens can show a part of the range
+export const ZOOM_CHART_GRID = { ...CHART_GRID, bottom: 64 };
+export const CHART_ZOOM = [{ type: 'inside' }, { type: 'slider', height: 20, bottom: 12 }];
+
 const FONT_FAMILY = "'Inter Variable', system-ui, sans-serif";
 
 const TASK_TYPE_TOKENS: Record<TaskType, string> = {
@@ -65,6 +69,14 @@ export function chartThemeOptions(colors: ChartColors) {
     xAxis: axis,
     yAxis: axis,
   };
+}
+
+// Theme dependent parts of CHART_ZOOM, in the same order
+export function chartZoomThemeOptions(colors: ChartColors) {
+  return [
+    {},
+    { textStyle: { color: colors.text }, borderColor: colors.axis, fillerColor: colors.grid },
+  ];
 }
 
 export function formatMs(value: unknown): string {

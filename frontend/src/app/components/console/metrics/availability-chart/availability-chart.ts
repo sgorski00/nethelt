@@ -3,7 +3,14 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
 import { AvailabilityPointResponse } from '../../../../models/metrics/metrics-response';
 import { ThemeService } from '../../../../services/theme-service';
-import { CHART_GRID, chartThemeOptions, fillBuckets, readChartColors } from '../metrics-chart';
+import {
+  CHART_ZOOM,
+  chartThemeOptions,
+  chartZoomThemeOptions,
+  fillBuckets,
+  readChartColors,
+  ZOOM_CHART_GRID,
+} from '../metrics-chart';
 
 @Component({
   selector: 'app-availability-chart',
@@ -11,7 +18,7 @@ import { CHART_GRID, chartThemeOptions, fillBuckets, readChartColors } from '../
   template: `<div echarts class="chart" [options]="options" [merge]="data()"></div>`,
   styles: `
     .chart {
-      height: 280px;
+      height: 320px;
     }
   `,
 })
@@ -26,7 +33,8 @@ export class AvailabilityChart {
   protected readonly options: EChartsCoreOption = {
     tooltip: { trigger: 'axis', confine: true },
     legend: { type: 'scroll', top: 0 },
-    grid: CHART_GRID,
+    grid: ZOOM_CHART_GRID,
+    dataZoom: CHART_ZOOM,
     xAxis: { type: 'time' },
     yAxis: { type: 'value', minInterval: 1 },
     series: [
@@ -44,6 +52,7 @@ export class AvailabilityChart {
     return {
       ...theme,
       xAxis: { ...theme.xAxis, min: this.from(), max: this.to() },
+      dataZoom: chartZoomThemeOptions(colors),
       series: [
         {
           id: 'successful',
