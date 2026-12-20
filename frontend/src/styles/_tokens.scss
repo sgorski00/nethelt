@@ -84,6 +84,8 @@
   --chart-ping: #0072b2;
   --chart-telnet: #cc79a7;
   --chart-http: #e69f00;
+  --chart-users-active: #0072b2;
+  --chart-users-new: #e69f00;
 
   // Typography
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -185,6 +187,8 @@
   --chart-ping: #56b4e9;
   --chart-telnet: #e39ac4;
   --chart-http: #f0b429;
+  --chart-users-active: #56b4e9;
+  --chart-users-new: #f0b429;
 
   // Shape
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
