@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
 import pl.sgorski.nethelt.webapi.features.auth.service.AccessTokenService;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
 import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
@@ -184,6 +185,54 @@ class AdminUserControllerTests extends PostgresIntegrationTest {
             post("/admin/users/{id}/restore", target.getId())
                 .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
         .andExpect(status().isConflict());
+  }
+
+  @Test
+  void resetPassword_shouldReturnForbidden_whenUserIsNotAdmin() throws Exception {
+    var user = persist(TestUserFactory.createLocalUser("reset-user@example.com"));
+    var target = persist(TestUserFactory.createLocalUser("reset-user-target@example.com"));
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/password-reset", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(user)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void resetPassword_shouldReturnNoContent_whenUserIsAdmin() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("reset-admin@example.com"));
+    var target = persist(TestUserFactory.createLocalUser("reset-target@example.com"));
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/password-reset", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isNoContent());
+  }
+
+  @Test
+  void resetPassword_shouldReturnConflict_whenUserHasNoLocalPassword() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("reset-oauth-admin@example.com"));
+    var target =
+        persist(new User("reset-oauth@example.com", AuthProvider.GITHUB, "reset-oauth-github-id"));
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/password-reset", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void resetPassword_shouldReturnNotFound_whenUserDoesNotExist() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("reset-missing-admin@example.com"));
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/password-reset", Long.MAX_VALUE)
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isNotFound());
   }
 
   private static MockHttpServletRequestBuilder roleChange(Long userId, String role) {

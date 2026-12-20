@@ -8,9 +8,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.LocalPasswordNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.ActiveAccountEmailConflictException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAccountDeletionNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
+import pl.sgorski.nethelt.webapi.features.auth.service.PasswordResetTokenService;
 import pl.sgorski.nethelt.webapi.features.auth.service.RefreshTokenService;
 import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
@@ -24,6 +26,7 @@ public class AdminUserService {
   private final UserRepository userRepository;
   private final UserService userService;
   private final RefreshTokenService refreshTokenService;
+  private final PasswordResetTokenService passwordResetTokenService;
 
   @Transactional(readOnly = true)
   public Page<User> getUsers(UserFilterCommand filter, Pageable pageable) {
@@ -69,5 +72,16 @@ public class AdminUserService {
     }
     user.restore();
     return user;
+  }
+
+  @Transactional
+  public void resetPassword(Long userId) {
+    var user = userService.getUser(userId);
+    if (!user.isLocal()) {
+      throw new LocalPasswordNotAllowedException(
+          "User doesn't have a local password, they sign in with an external provider.");
+    }
+    passwordResetTokenService.generateRequestedByAdmin(user);
+    refreshTokenService.revokeAllUserTokens(userId);
   }
 }

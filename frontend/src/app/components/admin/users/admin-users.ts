@@ -20,6 +20,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
   selector: 'app-admin-users',
   imports: [DatePipe, FiltersPanel, Pagination],
   templateUrl: './admin-users.html',
+  styleUrl: './admin-users.scss',
 })
 export class AdminUsers {
   private readonly adminUserService = inject(AdminUserService);
@@ -37,6 +38,7 @@ export class AdminUsers {
   protected readonly successMessage = signal('');
   protected readonly changingRoleUserId = signal<number | null>(null);
   protected readonly changingStatusUserId = signal<number | null>(null);
+  protected readonly resettingPasswordUserId = signal<number | null>(null);
   private readonly reloadCount = signal(0);
   protected readonly searchInput = signal('');
   private readonly search = signal('');
@@ -140,6 +142,51 @@ export class AdminUsers {
       .closed.subscribe((confirmed) => {
         if (!confirmed) return;
         this.changeStatus(user, this.adminUserService.restoreUser(user.id), 'restored', 'restore');
+      });
+  }
+
+  protected canResetPassword(user: AdminUser): boolean {
+    return (
+      user.status === AccountStatus.ACTIVE &&
+      user.isLocal &&
+      !this.isOwnAccount(user) &&
+      this.resettingPasswordUserId() === null
+    );
+  }
+
+  protected resetPasswordTitle(user: AdminUser): string {
+    if (user.status === AccountStatus.DELETED) return 'Restore the account first';
+    if (this.isOwnAccount(user)) return 'Change your own password in your profile';
+    if (!user.isLocal) return 'The user signs in only with an external provider';
+    return 'Send a password reset link to the user';
+  }
+
+  protected resetPassword(user: AdminUser): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          title: `Reset password of ${user.email}`,
+          message:
+            'The user will be logged out and will get an email with a link to set a new password.',
+          confirmText: user.email,
+          reversible: true,
+        },
+      })
+      .closed.subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.errorMessage.set('');
+        this.successMessage.set('');
+        this.resettingPasswordUserId.set(user.id);
+        this.adminUserService.resetPassword(user.id).subscribe({
+          next: () => {
+            this.resettingPasswordUserId.set(null);
+            this.successMessage.set(`Password reset link sent to ${user.email}.`);
+          },
+          error: (err) => {
+            this.resettingPasswordUserId.set(null);
+            this.errorMessage.set(`Failed to reset password: ${err.error?.detail ?? err.message}`);
+          },
+        });
       });
   }
 

@@ -40,4 +40,8 @@ export class AdminUserService {
   public restoreUser(userId: number): Observable<AdminUser> {
     return this.httpClient.post<AdminUser>(`${this.usersUrl}/${userId}/restore`, null);
   }
+
+  public resetPassword(userId: number): Observable<void> {
+    return this.httpClient.post<void>(`${this.usersUrl}/${userId}/password-reset`, null);
+  }
 }

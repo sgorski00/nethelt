@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import pl.sgorski.nethelt.webapi.features.auth.dto.event.PasswordResetRequestEvent;
 import pl.sgorski.nethelt.webapi.notification.domain.Notification;
 import pl.sgorski.nethelt.webapi.notification.domain.NotificationChannel;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationDeliveryService;
 import pl.sgorski.nethelt.webapi.notification.service.NotificationService;
 import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
@@ -31,15 +32,37 @@ public class PasswordResetRequestEventListenerTests {
     when(notificationService.create(any())).thenReturn(notification);
 
     passwordResetRequestEventListener.handle(
-        new PasswordResetRequestEvent(1L, "http://example.com/reset"));
+        new PasswordResetRequestEvent(1L, "http://example.com/reset", false));
 
     verify(notificationService)
         .create(
             argThat(
                 command ->
                     command.userId().equals(1L)
+                        && command.type() == NotificationType.PASSWORD_RESET
                         && !command.title().isBlank()
                         && !command.content().isBlank()));
+    verify(notificationDeliveryService).send(notification, Set.of(NotificationChannel.EMAIL));
+  }
+
+  @Test
+  void handle_shouldSendAdminResetNotification_whenRequestedByAdmin() {
+    var user = TestUserFactory.createLocalUser();
+    var notification = new Notification(user, "test", "test");
+    when(notificationService.create(any())).thenReturn(notification);
+
+    passwordResetRequestEventListener.handle(
+        new PasswordResetRequestEvent(1L, "http://example.com/reset", true));
+
+    verify(notificationService)
+        .create(
+            argThat(
+                command ->
+                    command.type() == NotificationType.ADMIN_PASSWORD_RESET
+                        && command
+                            .variables()
+                            .get("resetLink")
+                            .equals("http://example.com/reset")));
     verify(notificationDeliveryService).send(notification, Set.of(NotificationChannel.EMAIL));
   }
 
@@ -48,7 +71,7 @@ public class PasswordResetRequestEventListenerTests {
     doThrow(RuntimeException.class).when(notificationService).create(any());
 
     passwordResetRequestEventListener.handle(
-        new PasswordResetRequestEvent(1L, "http://example.com/reset"));
+        new PasswordResetRequestEvent(1L, "http://example.com/reset", false));
 
     verify(notificationDeliveryService, never()).send(any(), any());
   }

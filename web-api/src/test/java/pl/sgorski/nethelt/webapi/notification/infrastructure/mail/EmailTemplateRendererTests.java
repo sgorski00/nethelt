@@ -94,13 +94,25 @@ class EmailTemplateRendererTests {
     assertTrue(email.textBody().contains("Home <lab>"));
   }
 
-  @Test
-  void render_shouldUseResetLinkAsAction() {
-    var email = renderer.render(notification(NotificationType.PASSWORD_RESET, VARIABLES));
+  @ParameterizedTest
+  @EnumSource(
+      value = NotificationType.class,
+      names = {"PASSWORD_RESET", "ADMIN_PASSWORD_RESET"})
+  void render_shouldUseResetLinkAsAction(NotificationType type) {
+    var email = renderer.render(notification(type, VARIABLES));
 
     var link = VARIABLES.get("resetLink");
     assertTrue(email.htmlBody().contains("href=\"" + link + "\""));
     assertTrue(email.textBody().contains(link));
+  }
+
+  @Test
+  void render_shouldSayAdministratorResetPassword_forAdminPasswordReset() {
+    var email = renderer.render(notification(NotificationType.ADMIN_PASSWORD_RESET, VARIABLES));
+
+    assertTrue(email.htmlBody().contains("administrator reset the password"));
+    assertTrue(email.textBody().contains("administrator reset the password"));
+    assertFalse(email.htmlBody().contains("did not make this request"));
   }
 
   @Test
