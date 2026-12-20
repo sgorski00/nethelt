@@ -1,7 +1,6 @@
 package pl.sgorski.nethelt.webapi.features.user.controller;
 
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;

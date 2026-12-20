@@ -114,6 +114,10 @@ public class User implements UserDetails {
     profile.assignUser(this);
   }
 
+  public void changeRole(Role role) {
+    this.role = role;
+  }
+
   public void delete() {
     this.deletedAt = Instant.now();
   }

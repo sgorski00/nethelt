@@ -40,6 +40,8 @@ nano .env
 | `JWT_SECRET_KEY` | Secret key used for signing JWT tokens |
 | `JWT_EXPIRATION` | Access token expiration time |
 | `REFRESH_TOKEN_EXPIRATION` | Refresh token expiration time |
+| `ADMIN_EMAIL` | Email of the first admin, created on startup while there is no active admin (an existing account with this email gets the admin role) |
+| `ADMIN_PASSWORD` | Password of the first admin: 8+ chars, uppercase, lowercase, digit and special char. Used only when the account is created |
 
 #### OAuth2
 

@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.features.auth.dto.event.AccountCreatedEvent;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
+import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
 import pl.sgorski.nethelt.webapi.features.user.repository.UserRepository;
 
@@ -55,6 +56,10 @@ public class UserService {
 
   public boolean isUserPresent(String email) {
     return userRepository.existsByEmailAndDeletedAtIsNull(email);
+  }
+
+  public boolean hasActiveAdmin() {
+    return userRepository.existsByRoleAndDeletedAtIsNull(Role.ADMIN);
   }
 
   @Transactional

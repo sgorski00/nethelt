@@ -13,6 +13,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.features.auth.dto.event.AccountCreatedEvent;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
+import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.features.user.repository.UserRepository;
 import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
 
@@ -146,6 +147,13 @@ public class UserServiceTests {
     var result = userService.isUserPresent(email);
 
     assertFalse(result);
+  }
+
+  @Test
+  void hasActiveAdmin_shouldReturnRepositoryAnswer() {
+    when(userRepository.existsByRoleAndDeletedAtIsNull(Role.ADMIN)).thenReturn(true);
+
+    assertTrue(userService.hasActiveAdmin());
   }
 
   @Test
