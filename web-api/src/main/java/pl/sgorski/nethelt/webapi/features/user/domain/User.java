@@ -122,6 +122,10 @@ public class User implements UserDetails {
     this.deletedAt = Instant.now();
   }
 
+  public void restore() {
+    this.deletedAt = null;
+  }
+
   public AccountStatus getStatus() {
     return deletedAt == null ? AccountStatus.ACTIVE : AccountStatus.DELETED;
   }

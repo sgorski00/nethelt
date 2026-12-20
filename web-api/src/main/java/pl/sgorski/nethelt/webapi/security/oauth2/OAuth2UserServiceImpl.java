@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserIdentityAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountAlreadyLinkedException;
+import pl.sgorski.nethelt.webapi.exception.oauth2.AccountDeletedException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountLinkRequiredException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.IncompleteOAuth2DataException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.InvalidOAuth2UserInfoException;
@@ -48,6 +49,9 @@ public final class OAuth2UserServiceImpl extends DefaultOAuth2UserService {
       return handleRequest(payload.mode(), context);
     } catch (AccountLinkRequiredException ex) {
       var error = new OAuth2Error("account-link-required", ex.getMessage(), null);
+      throw new OAuth2AuthenticationException(error, ex.getMessage(), ex);
+    } catch (AccountDeletedException ex) {
+      var error = new OAuth2Error("account-deleted", ex.getMessage(), null);
       throw new OAuth2AuthenticationException(error, ex.getMessage(), ex);
     } catch (AccountAlreadyLinkedException | UserIdentityAlreadyExistsException ex) {
       var error = new OAuth2Error("account-already-linked", ex.getMessage(), null);

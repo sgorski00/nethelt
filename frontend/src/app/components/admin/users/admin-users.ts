@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { catchError, of, switchMap } from 'rxjs';
+import { Dialog } from '@angular/cdk/dialog';
+import { catchError, Observable, of, switchMap } from 'rxjs';
 import { AdminUserService } from '../../../services/admin-user-service';
 import { AuthService } from '../../../services/auth-service';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../../models/admin/admin-user';
 import { FiltersPanel } from '../../shared/filters-panel/filters-panel';
 import { Pagination } from '../../shared/pagination/pagination';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-admin-users',
@@ -22,6 +24,7 @@ import { Pagination } from '../../shared/pagination/pagination';
 export class AdminUsers {
   private readonly adminUserService = inject(AdminUserService);
   private readonly authService = inject(AuthService);
+  private readonly dialog = inject(Dialog);
 
   protected readonly roles = Object.values(UserRole);
   protected readonly statuses = Object.values(AccountStatus);
@@ -33,6 +36,7 @@ export class AdminUsers {
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly changingRoleUserId = signal<number | null>(null);
+  protected readonly changingStatusUserId = signal<number | null>(null);
   private readonly reloadCount = signal(0);
   protected readonly searchInput = signal('');
   private readonly search = signal('');
@@ -101,6 +105,64 @@ export class AdminUsers {
         this.changingRoleUserId.set(null);
         select.value = user.role;
         this.errorMessage.set(`Failed to change role: ${err.error?.detail ?? err.message}`);
+      },
+    });
+  }
+
+  protected deleteUser(user: AdminUser): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          title: `Delete ${user.email}`,
+          message:
+            'The user will be logged out and will not be able to log in. ' +
+            'You can restore the account later.',
+          confirmText: user.email,
+          reversible: true,
+        },
+      })
+      .closed.subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.changeStatus(user, this.adminUserService.deleteUser(user.id), 'deleted', 'delete');
+      });
+  }
+
+  protected restoreUser(user: AdminUser): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          title: `Restore ${user.email}`,
+          message: 'The user will be able to log in again.',
+          confirmText: user.email,
+          reversible: true,
+        },
+      })
+      .closed.subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.changeStatus(user, this.adminUserService.restoreUser(user.id), 'restored', 'restore');
+      });
+  }
+
+  private changeStatus(
+    user: AdminUser,
+    request: Observable<AdminUser>,
+    doneVerb: string,
+    actionVerb: string,
+  ): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.changingStatusUserId.set(user.id);
+    request.subscribe({
+      next: (changed) => {
+        this.changingStatusUserId.set(null);
+        this.successMessage.set(`Account ${changed.email} ${doneVerb}.`);
+        this.reloadCount.update((count) => count + 1);
+      },
+      error: (err) => {
+        this.changingStatusUserId.set(null);
+        this.errorMessage.set(
+          `Failed to ${actionVerb} account: ${err.error?.detail ?? err.message}`,
+        );
       },
     });
   }

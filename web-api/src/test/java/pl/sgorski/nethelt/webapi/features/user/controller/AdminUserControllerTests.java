@@ -1,7 +1,9 @@
 package pl.sgorski.nethelt.webapi.features.user.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -114,6 +116,74 @@ class AdminUserControllerTests extends PostgresIntegrationTest {
                 .content("{}")
                 .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
         .andExpect(status().isUnprocessableContent());
+  }
+
+  @Test
+  void deleteUser_shouldReturnForbidden_whenUserIsNotAdmin() throws Exception {
+    var user = persist(TestUserFactory.createLocalUser("delete-user@example.com"));
+    var target = persist(TestUserFactory.createLocalUser("delete-user-target@example.com"));
+
+    mockMvc
+        .perform(
+            delete("/admin/users/{id}", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(user)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void deleteUser_shouldReturnDeletedUser_whenUserIsAdmin() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("delete-admin@example.com"));
+    var target = persist(TestUserFactory.createLocalUser("delete-target@example.com"));
+
+    mockMvc
+        .perform(
+            delete("/admin/users/{id}", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(target.getId()))
+        .andExpect(jsonPath("$.status").value("DELETED"));
+  }
+
+  @Test
+  void deleteUser_shouldReturnConflict_whenAdminDeletesOwnAccount() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("delete-self@example.com"));
+
+    mockMvc
+        .perform(
+            delete("/admin/users/{id}", admin.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void restoreUser_shouldReturnRestoredUser_whenUserIsAdmin() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("restore-admin@example.com"));
+    var target = TestUserFactory.createLocalUser("restore-target@example.com");
+    target.delete();
+    persist(target);
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/restore", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(target.getId()))
+        .andExpect(jsonPath("$.status").value("ACTIVE"));
+  }
+
+  @Test
+  void restoreUser_shouldReturnConflict_whenActiveAccountUsesSameEmail() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("restore-conflict-admin@example.com"));
+    var target = TestUserFactory.createLocalUser("restore-conflict@example.com");
+    target.delete();
+    persist(target);
+    persist(TestUserFactory.createLocalUser("restore-conflict@example.com"));
+
+    mockMvc
+        .perform(
+            post("/admin/users/{id}/restore", target.getId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isConflict());
   }
 
   private static MockHttpServletRequestBuilder roleChange(Long userId, String role) {

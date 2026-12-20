@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import pl.sgorski.nethelt.webapi.exception.oauth2.AccountDeletedException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountLinkRequiredException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2LoginContext;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2Mode;
@@ -66,6 +67,17 @@ public class OAuth2CommonLoginServiceTests {
     var result = connectService.handle(ctx);
 
     assertSame(oAuthUser, result);
+  }
+
+  @Test
+  void handle_shouldThrowAccountDeletedException_whenIdentityBelongsToDeletedUser() {
+    when(userIdentityService.isUserIdentityPresent(nullable(String.class), any(AuthProvider.class)))
+        .thenReturn(true);
+    when(userIdentityService.isIdentityOfDeletedUser(
+            nullable(String.class), any(AuthProvider.class)))
+        .thenReturn(true);
+
+    assertThrows(AccountDeletedException.class, () -> connectService.handle(ctx));
   }
 
   @Test

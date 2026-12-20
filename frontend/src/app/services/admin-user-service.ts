@@ -32,4 +32,12 @@ export class AdminUserService {
   public changeRole(userId: number, role: UserRole): Observable<AdminUser> {
     return this.httpClient.patch<AdminUser>(`${this.usersUrl}/${userId}/role`, { role });
   }
+
+  public deleteUser(userId: number): Observable<AdminUser> {
+    return this.httpClient.delete<AdminUser>(`${this.usersUrl}/${userId}`);
+  }
+
+  public restoreUser(userId: number): Observable<AdminUser> {
+    return this.httpClient.post<AdminUser>(`${this.usersUrl}/${userId}/restore`, null);
+  }
 }

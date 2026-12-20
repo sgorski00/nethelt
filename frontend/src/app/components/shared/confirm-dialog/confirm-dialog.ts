@@ -6,6 +6,7 @@ export interface ConfirmDialogData {
   title: string;
   message: string;
   confirmText: string;
+  reversible?: boolean;
 }
 
 @Component({

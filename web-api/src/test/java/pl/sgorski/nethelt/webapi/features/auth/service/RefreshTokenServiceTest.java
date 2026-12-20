@@ -78,6 +78,19 @@ public class RefreshTokenServiceTest {
   }
 
   @Test
+  void validateAndGetUser_shouldThrow_whenUserIsDeleted() {
+    var user = TestUserFactory.createLocalUser();
+    user.delete();
+    var token = new RefreshToken(user, getExpiresAt());
+    when(refreshTokenRepository.findWithUserByToken(token.getToken()))
+        .thenReturn(Optional.of(token));
+
+    assertThrows(
+        RefreshTokenNotFoundException.class,
+        () -> refreshTokenService.validateAndGetUser(token.getToken()));
+  }
+
+  @Test
   void revokeToken_shouldRevokeToken() {
     var user = TestUserFactory.createLocalUser();
     var expiresAt = getExpiresAt();

@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserIdentityAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountAlreadyLinkedException;
+import pl.sgorski.nethelt.webapi.exception.oauth2.AccountDeletedException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountLinkRequiredException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.IncompleteOAuth2DataException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.addon.OAuth2GithubEmailService;
@@ -102,6 +103,19 @@ public class OAuth2UserServiceImplTests {
     var thrown =
         assertThrows(OAuth2AuthenticationException.class, () -> userService.loadUser(userRequest));
     assertEquals("account-link-required", thrown.getError().getErrorCode());
+  }
+
+  @Test
+  void loadUser_shouldThrowOAuth2Exception_whenAccountIsDeleted() {
+    mockClientRegistration("google");
+    mockGoogleUser();
+    mockContextPayload(OAuth2Mode.LOGIN);
+    when(connectService.supports(any())).thenReturn(true);
+    when(connectService.handle(any())).thenThrow(new AccountDeletedException());
+
+    var thrown =
+        assertThrows(OAuth2AuthenticationException.class, () -> userService.loadUser(userRequest));
+    assertEquals("account-deleted", thrown.getError().getErrorCode());
   }
 
   @Test

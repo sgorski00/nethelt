@@ -17,6 +17,11 @@ public class UserIdentityService {
     return userIdentityRepository.existsByProviderAndProviderId(authProvider, providerId);
   }
 
+  public boolean isIdentityOfDeletedUser(String providerId, AuthProvider authProvider) {
+    return userIdentityRepository.existsByProviderAndProviderIdAndUserDeletedAtIsNotNull(
+        authProvider, providerId);
+  }
+
   public UserIdentity findIdentity(AuthProvider provider, String providerId) {
     return userIdentityRepository
         .findWithUserByProviderAndProviderId(provider, providerId)

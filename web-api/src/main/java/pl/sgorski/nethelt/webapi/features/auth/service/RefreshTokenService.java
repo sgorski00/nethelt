@@ -29,6 +29,7 @@ public class RefreshTokenService {
         .findWithUserByToken(token)
         .filter(RefreshToken::isValid)
         .map(RefreshToken::getUser)
+        .filter(User::isEnabled)
         .orElseThrow(RefreshTokenNotFoundException::new);
   }
 

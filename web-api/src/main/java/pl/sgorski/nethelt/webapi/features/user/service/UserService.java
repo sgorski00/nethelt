@@ -54,6 +54,12 @@ public class UserService {
         .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
   }
 
+  public User getDeletedUserWithProfileAndIdentities(Long id) {
+    return userRepository
+        .findWithIdentitiesAndProfileByIdAndDeletedAtIsNotNull(id)
+        .orElseThrow(() -> new UserNotFoundException("Deleted user not found with id: " + id));
+  }
+
   public boolean isUserPresent(String email) {
     return userRepository.existsByEmailAndDeletedAtIsNull(email);
   }
