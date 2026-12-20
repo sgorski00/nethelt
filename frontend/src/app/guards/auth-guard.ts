@@ -12,3 +12,9 @@ export const requireGuest: CanActivateFn = () => {
   const hasActiveNetwork = inject(NetworkContextService).getActiveNetworkId() !== null;
   return inject(Router).createUrlTree([hasActiveNetwork ? '/console' : '/networks']);
 };
+
+export const requireAdmin: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  if (!authService.isAuthenticated()) return inject(Router).createUrlTree(['/login']);
+  return authService.isAdmin() ? true : inject(Router).createUrlTree(['/networks']);
+};

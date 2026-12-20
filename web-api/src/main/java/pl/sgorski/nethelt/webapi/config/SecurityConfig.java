@@ -27,6 +27,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.security.agent.AgentAccessTokenAuthenticationFilter;
 import pl.sgorski.nethelt.webapi.security.local.AccessTokenAuthenticationFilter;
 import pl.sgorski.nethelt.webapi.security.oauth2.OAuth2AuthorizationRequestRepository;
@@ -73,6 +74,8 @@ public class SecurityConfig {
                         "/networks/**",
                         "/quick-start/**")
                     .authenticated()
+                    .requestMatchers("/admin/**")
+                    .hasRole(Role.ADMIN.name())
                     .requestMatchers("/client/**")
                     .hasAuthority("AGENT")
                     .anyRequest()

@@ -34,6 +34,7 @@ export class Navigation {
   private readonly router = inject(Router);
 
   protected readonly isAuthenticated = this.authService.isAuthenticated;
+  protected readonly isAdmin = this.authService.isAdmin;
   protected readonly isActiveNetworkSelected = computed(
     () => this.networkContextService.activeNetwork() !== null,
   );
