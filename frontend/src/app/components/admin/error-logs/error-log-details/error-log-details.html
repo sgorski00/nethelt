@@ -1,0 +1,36 @@
+<div class="dialog error-log-dialog">
+  <h2 class="centered">Error log #{{ data.errorLogId }}</h2>
+  @if (errorLog(); as errorLog) {
+    <dl class="error-log-fields">
+      <dt>Time</dt>
+      <dd>{{ errorLog.occurredAt | date: 'yyyy-MM-dd HH:mm:ss.SSS' }}</dd>
+      <dt>Logger</dt>
+      <dd class="mono">{{ errorLog.logger }}</dd>
+      <dt>Request</dt>
+      <dd class="mono">
+        @if (errorLog.requestPath) {
+          {{ errorLog.requestMethod }} {{ errorLog.requestPath }}
+        } @else {
+          -
+        }
+      </dd>
+      <dt>Message</dt>
+      <dd class="error-log-text">{{ errorLog.message }}</dd>
+    </dl>
+    <div class="error-log-stack-trace">
+      <strong>Stack trace</strong>
+      @if (errorLog.stackTrace) {
+        <pre class="mono">{{ errorLog.stackTrace }}</pre>
+      } @else {
+        <p>No stack trace.</p>
+      }
+    </div>
+  } @else if (errorMessage(); as errorMessage) {
+    <p class="error-message centered">{{ errorMessage }}</p>
+  } @else {
+    <p>Loading...</p>
+  }
+  <div class="form-actions">
+    <button type="button" (click)="close()">Close</button>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+.error-log-time {
+  white-space: nowrap;
+}
+
+.error-log-message,
+.error-log-logger {
+  max-width: 28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error-log-logger {
+  max-width: 16rem;
+}

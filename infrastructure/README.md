@@ -69,6 +69,12 @@ nano .env
 
 web-api reaches the model at `AI_API_URL`, set to `http://nh-ai-model:8000` by the compose file (outside Docker the default is `http://localhost:8000`).
 
+#### Error logs
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ERROR_LOG_RETENTION` | How long saved web-api error logs are kept, older ones are deleted every night | `30d` |
+
 #### Mail
 
 | Variable | Description |
