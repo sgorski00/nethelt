@@ -29,8 +29,21 @@ describe('AuthService', () => {
     expect(service.accessToken).toBe('jwt');
   });
 
-  const tokenWithRoles = (roles: string[]) =>
-    `header.${btoa(JSON.stringify({ roles })).replace(/=+$/, '')}.signature`;
+  const tokenWithPayload = (payload: object) =>
+    `header.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.signature`;
+  const tokenWithRoles = (roles: string[]) => tokenWithPayload({ roles });
+
+  it('reads current user id from token subject', () => {
+    localStorage.setItem('token', tokenWithPayload({ sub: '42', roles: ['ROLE_USER'] }));
+    setUp();
+    expect(service.currentUserId()).toBe(42);
+  });
+
+  it('has no current user id when token cannot be decoded', () => {
+    localStorage.setItem('token', 'jwt');
+    setUp();
+    expect(service.currentUserId()).toBeNull();
+  });
 
   it('is admin when token has the admin role', () => {
     localStorage.setItem('token', tokenWithRoles(['ROLE_ADMIN']));

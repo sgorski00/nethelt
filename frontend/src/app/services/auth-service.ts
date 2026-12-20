@@ -14,15 +14,28 @@ import {
 
 const ADMIN_ROLE = 'ROLE_ADMIN';
 
-function readRoles(token: string | null): string[] {
-  if (!token) return [];
+interface AccessTokenPayload {
+  sub?: string;
+  roles?: unknown;
+}
+
+function readPayload(token: string | null): AccessTokenPayload {
+  if (!token) return {};
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const roles = JSON.parse(atob(payload)).roles;
-    return Array.isArray(roles) ? roles : [];
+    return JSON.parse(atob(payload)) ?? {};
   } catch {
-    return [];
+    return {};
   }
+}
+
+function readRoles(payload: AccessTokenPayload): string[] {
+  return Array.isArray(payload.roles) ? payload.roles : [];
+}
+
+function readUserId(payload: AccessTokenPayload): number | null {
+  const userId = Number(payload.sub);
+  return payload.sub && Number.isInteger(userId) ? userId : null;
 }
 
 @Injectable({
@@ -36,7 +49,9 @@ export class AuthService {
 
   private readonly token = signal(localStorage.getItem(this.jwtTokenKey));
   public readonly isAuthenticated = computed(() => !!this.token());
-  public readonly isAdmin = computed(() => readRoles(this.token()).includes(ADMIN_ROLE));
+  private readonly tokenPayload = computed(() => readPayload(this.token()));
+  public readonly isAdmin = computed(() => readRoles(this.tokenPayload()).includes(ADMIN_ROLE));
+  public readonly currentUserId = computed(() => readUserId(this.tokenPayload()));
 
   private refreshTokenRequest$: Observable<LoginResponse> | null = null;
 

@@ -1,6 +1,7 @@
 package pl.sgorski.nethelt.webapi.features.user.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -68,6 +71,55 @@ class AdminUserControllerTests extends PostgresIntegrationTest {
         .andExpect(jsonPath("$.content[0].role").value("ADMIN"))
         .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
         .andExpect(jsonPath("$.content[0].isLocal").value(true));
+  }
+
+  @Test
+  void changeRole_shouldReturnForbidden_whenUserIsNotAdmin() throws Exception {
+    var user = persist(TestUserFactory.createLocalUser("role-change-user@example.com"));
+
+    mockMvc
+        .perform(roleChange(user.getId(), "ADMIN").header(HttpHeaders.AUTHORIZATION, bearer(user)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void changeRole_shouldReturnChangedUser_whenUserIsAdmin() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("role-change-admin@example.com"));
+    var user = persist(TestUserFactory.createLocalUser("role-change-target@example.com"));
+
+    mockMvc
+        .perform(roleChange(user.getId(), "ADMIN").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(user.getId()))
+        .andExpect(jsonPath("$.role").value("ADMIN"));
+  }
+
+  @Test
+  void changeRole_shouldReturnConflict_whenAdminRemovesOwnAdminRole() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("role-change-self@example.com"));
+
+    mockMvc
+        .perform(roleChange(admin.getId(), "USER").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void changeRole_shouldReturnUnprocessable_whenRoleIsMissing() throws Exception {
+    var admin = persist(TestUserFactory.createAdmin("role-change-missing@example.com"));
+
+    mockMvc
+        .perform(
+            patch("/admin/users/{id}/role", admin.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isUnprocessableContent());
+  }
+
+  private static MockHttpServletRequestBuilder roleChange(Long userId, String role) {
+    return patch("/admin/users/{id}/role", userId)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"role\":\"" + role + "\"}");
   }
 
   private User persist(User user) {
