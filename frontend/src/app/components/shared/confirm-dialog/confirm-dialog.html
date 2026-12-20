@@ -3,7 +3,9 @@
   <p>
     {{ data.message }}
   </p>
-  <p>This action cannot be undone.</p>
+  @if (!data.reversible) {
+    <p>This action cannot be undone.</p>
+  }
   <p>
     Type <strong>{{ data.confirmText }}</strong> to confirm.
   </p>

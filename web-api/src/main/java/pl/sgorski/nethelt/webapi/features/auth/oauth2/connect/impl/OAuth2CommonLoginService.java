@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
+import pl.sgorski.nethelt.webapi.exception.oauth2.AccountDeletedException;
 import pl.sgorski.nethelt.webapi.exception.oauth2.AccountLinkRequiredException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.connect.OAuth2ConnectService;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.context.OAuth2LoginContext;
@@ -34,6 +35,11 @@ public final class OAuth2CommonLoginService implements OAuth2ConnectService {
     log.debug("Entering OAuth2 login/register mode");
     if (userIdentityService.isUserIdentityPresent(
         userInfo.getProviderId(), userInfo.getProvider())) {
+      if (userIdentityService.isIdentityOfDeletedUser(
+          userInfo.getProviderId(), userInfo.getProvider())) {
+        log.warn("OAuth2 login blocked: account {} is deleted", userInfo.getEmail());
+        throw new AccountDeletedException();
+      }
       log.debug(
           "Existing oauth user identity detected: {}, {}. Logging in...",
           userInfo.getEmail(),

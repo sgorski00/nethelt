@@ -9,6 +9,9 @@ import pl.sgorski.nethelt.webapi.features.user.domain.UserIdentity;
 public interface UserIdentityRepository extends JpaRepository<UserIdentity, Long> {
   boolean existsByProviderAndProviderId(AuthProvider authProvider, String providerId);
 
+  boolean existsByProviderAndProviderIdAndUserDeletedAtIsNotNull(
+      AuthProvider authProvider, String providerId);
+
   @EntityGraph(attributePaths = "user")
   Optional<UserIdentity> findWithUserByProviderAndProviderId(
       AuthProvider provider, String providerId);

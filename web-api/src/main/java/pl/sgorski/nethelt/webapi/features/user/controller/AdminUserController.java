@@ -8,9 +8,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,6 +53,20 @@ public class AdminUserController {
       Authentication authentication) {
     var adminId = authenticatedUserResolver.requireUserId(authentication);
     var user = adminUserService.changeRole(adminId, userId, request.role());
+    return ResponseEntity.ok(userMapper.toAdminResponse(user));
+  }
+
+  @DeleteMapping("/{userId}")
+  public ResponseEntity<AdminUserResponse> deleteUser(
+      @PathVariable("userId") Long userId, Authentication authentication) {
+    var adminId = authenticatedUserResolver.requireUserId(authentication);
+    var user = adminUserService.deleteUser(adminId, userId);
+    return ResponseEntity.ok(userMapper.toAdminResponse(user));
+  }
+
+  @PostMapping("/{userId}/restore")
+  public ResponseEntity<AdminUserResponse> restoreUser(@PathVariable("userId") Long userId) {
+    var user = adminUserService.restoreUser(userId);
     return ResponseEntity.ok(userMapper.toAdminResponse(user));
   }
 }

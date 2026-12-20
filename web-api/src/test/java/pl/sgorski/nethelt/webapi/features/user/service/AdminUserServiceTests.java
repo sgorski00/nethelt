@@ -11,9 +11,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sgorski.nethelt.webapi.config.PostgresIntegrationTest;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.RefreshTokenNotFoundException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.ActiveAccountEmailConflictException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAccountDeletionNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.features.auth.oauth2.userinfo.AuthProvider;
+import pl.sgorski.nethelt.webapi.features.auth.service.RefreshTokenService;
 import pl.sgorski.nethelt.webapi.features.user.domain.AccountStatus;
 import pl.sgorski.nethelt.webapi.features.user.domain.Profile;
 import pl.sgorski.nethelt.webapi.features.user.domain.Role;
@@ -28,6 +32,7 @@ class AdminUserServiceTests extends PostgresIntegrationTest {
 
   @Autowired private AdminUserService adminUserService;
   @Autowired private EntityManager entityManager;
+  @Autowired private RefreshTokenService refreshTokenService;
 
   @BeforeEach
   void setUp() {
@@ -114,6 +119,79 @@ class AdminUserServiceTests extends PostgresIntegrationTest {
     assertThrows(
         UserNotFoundException.class,
         () -> adminUserService.changeRole(admin.getId(), deleted.getId(), Role.ADMIN));
+  }
+
+  @Test
+  void deleteUser_shouldSoftDeleteUserAndRevokeRefreshTokens() {
+    var admin = findUser("bob");
+    var alice = findUser("alice");
+    var refreshToken = refreshTokenService.generateRefreshToken(alice).getToken();
+
+    var deleted = adminUserService.deleteUser(admin.getId(), alice.getId());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertEquals(AccountStatus.DELETED, deleted.getStatus());
+    assertNotNull(entityManager.find(User.class, alice.getId()).getDeletedAt());
+    assertThrows(
+        RefreshTokenNotFoundException.class,
+        () -> refreshTokenService.validateAndGetUser(refreshToken));
+  }
+
+  @Test
+  void deleteUser_shouldThrow_whenAdminDeletesOwnAccount() {
+    var admin = findUser("bob");
+
+    assertThrows(
+        OwnAccountDeletionNotAllowedException.class,
+        () -> adminUserService.deleteUser(admin.getId(), admin.getId()));
+    entityManager.flush();
+    entityManager.clear();
+
+    assertNull(entityManager.find(User.class, admin.getId()).getDeletedAt());
+  }
+
+  @Test
+  void deleteUser_shouldThrow_whenUserIsAlreadyDeleted() {
+    var admin = findUser("bob");
+    var deleted = findUser("dave");
+
+    assertThrows(
+        UserNotFoundException.class,
+        () -> adminUserService.deleteUser(admin.getId(), deleted.getId()));
+  }
+
+  @Test
+  void restoreUser_shouldRestoreDeletedUser() {
+    var deleted = findUser("dave");
+
+    var restored = adminUserService.restoreUser(deleted.getId());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertEquals(AccountStatus.ACTIVE, restored.getStatus());
+    assertNull(entityManager.find(User.class, deleted.getId()).getDeletedAt());
+  }
+
+  @Test
+  void restoreUser_shouldThrow_whenActiveAccountUsesSameEmail() {
+    var deleted = findUser("dave");
+    entityManager.persist(TestUserFactory.createLocalUser("dave" + DOMAIN));
+    entityManager.flush();
+
+    assertThrows(
+        ActiveAccountEmailConflictException.class,
+        () -> adminUserService.restoreUser(deleted.getId()));
+    entityManager.clear();
+
+    assertNotNull(entityManager.find(User.class, deleted.getId()).getDeletedAt());
+  }
+
+  @Test
+  void restoreUser_shouldThrow_whenUserIsNotDeleted() {
+    var alice = findUser("alice");
+
+    assertThrows(UserNotFoundException.class, () -> adminUserService.restoreUser(alice.getId()));
   }
 
   private User findUser(String name) {

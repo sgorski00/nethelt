@@ -20,6 +20,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
   @EntityGraph(attributePaths = {"identities", "profile"})
   Optional<User> findWithIdentitiesAndProfileByIdAndDeletedAtIsNull(Long id);
 
+  @EntityGraph(attributePaths = {"identities", "profile"})
+  Optional<User> findWithIdentitiesAndProfileByIdAndDeletedAtIsNotNull(Long id);
+
   Optional<User> findByIdAndDeletedAtIsNull(Long id);
 
   @EntityGraph(attributePaths = {"notificationPreferences"})

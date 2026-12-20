@@ -91,6 +91,7 @@
                 <th>Sign-in methods</th>
                 <th>Created</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -134,6 +135,28 @@
                     >
                       {{ ACCOUNT_STATUS_LABELS[user.status] }}
                     </span>
+                  </td>
+                  <td>
+                    @if (user.status === AccountStatus.ACTIVE) {
+                      <button
+                        type="button"
+                        class="action-button danger"
+                        [disabled]="isOwnAccount(user) || changingStatusUserId() !== null"
+                        [title]="isOwnAccount(user) ? 'You cannot delete your own account' : ''"
+                        (click)="deleteUser(user)"
+                      >
+                        <i class="fa-solid fa-trash"></i> Delete
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="action-button success"
+                        [disabled]="changingStatusUserId() !== null"
+                        (click)="restoreUser(user)"
+                      >
+                        <i class="fa-solid fa-rotate-left"></i> Restore
+                      </button>
+                    }
                   </td>
                 </tr>
               }

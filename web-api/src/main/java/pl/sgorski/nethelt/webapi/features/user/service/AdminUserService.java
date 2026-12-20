@@ -8,7 +8,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sgorski.nethelt.webapi.exception.domain.user.ActiveAccountEmailConflictException;
+import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAccountDeletionNotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.domain.user.OwnAdminRoleRemovalNotAllowedException;
+import pl.sgorski.nethelt.webapi.features.auth.service.RefreshTokenService;
 import pl.sgorski.nethelt.webapi.features.user.domain.Role;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
 import pl.sgorski.nethelt.webapi.features.user.dto.command.UserFilterCommand;
@@ -20,6 +23,7 @@ public class AdminUserService {
 
   private final UserRepository userRepository;
   private final UserService userService;
+  private final RefreshTokenService refreshTokenService;
 
   @Transactional(readOnly = true)
   public Page<User> getUsers(UserFilterCommand filter, Pageable pageable) {
@@ -43,6 +47,27 @@ public class AdminUserService {
     }
     var user = userService.getUserWithProfileAndIdentities(userId);
     user.changeRole(role);
+    return user;
+  }
+
+  @Transactional
+  public User deleteUser(Long adminId, Long userId) {
+    if (adminId.equals(userId)) {
+      throw new OwnAccountDeletionNotAllowedException();
+    }
+    var user = userService.getUserWithProfileAndIdentities(userId);
+    user.delete();
+    refreshTokenService.revokeAllUserTokens(userId);
+    return user;
+  }
+
+  @Transactional
+  public User restoreUser(Long userId) {
+    var user = userService.getDeletedUserWithProfileAndIdentities(userId);
+    if (userService.isUserPresent(user.getEmail())) {
+      throw new ActiveAccountEmailConflictException();
+    }
+    user.restore();
     return user;
   }
 }
