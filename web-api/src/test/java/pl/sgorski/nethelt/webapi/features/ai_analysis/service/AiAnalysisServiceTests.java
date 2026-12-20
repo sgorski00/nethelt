@@ -74,6 +74,19 @@ public class AiAnalysisServiceTests {
   }
 
   @Test
+  void analyse_shouldUseLanClientModel_forExternalService() {
+    when(aiAnalysisInputService.collect(NOW))
+        .thenReturn(List.of(input(7L, DeviceType.WAN_SERVICE, AiSensitivity.MEDIUM, null)));
+    when(aiModelClient.predict(any())).thenReturn(new PredictResponse("v1", List.of()));
+
+    aiAnalysisService.analyse(NOW);
+
+    var request = ArgumentCaptor.forClass(PredictRequest.class);
+    verify(aiModelClient).predict(request.capture());
+    assertEquals("LAN_CLIENT", request.getValue().windows().getFirst().deviceType());
+  }
+
+  @Test
   void analyse_shouldNotSendRequest_whenNothingToAnalyse() {
     when(aiAnalysisInputService.collect(NOW)).thenReturn(List.of());
 
@@ -96,12 +109,12 @@ public class AiAnalysisServiceTests {
   }
 
   private static TaskAnalysisInput input(Long taskId, AiSensitivity sensitivity, DeviceNorm norm) {
+    return input(taskId, DeviceType.NETWORK_DEVICE, sensitivity, norm);
+  }
+
+  private static TaskAnalysisInput input(
+      Long taskId, DeviceType deviceType, AiSensitivity sensitivity, DeviceNorm norm) {
     return new TaskAnalysisInput(
-        taskId,
-        DeviceType.NETWORK_DEVICE,
-        sensitivity,
-        List.of(new PingWindow(WINDOW, 10, 9, 4.0)),
-        WINDOW,
-        norm);
+        taskId, deviceType, sensitivity, List.of(new PingWindow(WINDOW, 10, 9, 4.0)), WINDOW, norm);
   }
 }
