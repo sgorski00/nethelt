@@ -67,7 +67,7 @@ public class AiAnalysisService {
   private static PredictWindowRequest window(TaskAnalysisInput input, PingWindow window) {
     return new PredictWindowRequest(
         input.deviceId(),
-        input.deviceType().name(),
+        input.deviceType().aiModelType().name(),
         window.windowStart(),
         window.nPings(),
         window.nSuccessful(),

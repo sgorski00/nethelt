@@ -13,6 +13,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pl.sgorski.nethelt.webapi.exception.notification.NotificationDeliverySkippedException;
 import pl.sgorski.nethelt.webapi.notification.domain.Notification;
 import pl.sgorski.nethelt.webapi.notification.domain.NotificationChannel;
+import pl.sgorski.nethelt.webapi.notification.domain.NotificationType;
 import pl.sgorski.nethelt.webapi.notification.dto.response.NotificationResponse;
 import pl.sgorski.nethelt.webapi.notification.mapper.NotificationMapper;
 import pl.sgorski.nethelt.webapi.utils.TestNotificationFactory;
@@ -23,7 +24,17 @@ import pl.sgorski.nethelt.webapi.web.websocket.UserMessageSender;
 public class WebSocketNotificationSenderTests {
 
   private final NotificationResponse response =
-      new NotificationResponse(1L, "Title", "Content", Instant.now(), null);
+      new NotificationResponse(
+          1L,
+          NotificationType.GENERIC,
+          "Title",
+          "Content",
+          null,
+          null,
+          null,
+          null,
+          Instant.now(),
+          null);
 
   @Mock private UserMessageSender userMessageSender;
   @Mock private NotificationMapper notificationMapper;

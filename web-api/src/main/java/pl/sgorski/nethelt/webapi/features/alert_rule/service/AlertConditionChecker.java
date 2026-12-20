@@ -14,6 +14,9 @@ import pl.sgorski.nethelt.webapi.features.alert_rule.repository.AlertConditionRe
 @RequiredArgsConstructor
 public class AlertConditionChecker {
 
+  /** An AI alert stays open until this many analysed minutes in a row have no anomaly. */
+  private static final int AI_QUIET_WINDOWS = 30;
+
   private final AlertConditionRepository alertConditionRepository;
 
   public AlertCheck check(AlertRule rule, Instant now) {
@@ -41,7 +44,7 @@ public class AlertConditionChecker {
           silence(rule, alertConditionRepository.findLastSuccessfulExecutedAt(taskId), now);
       case NO_DATA_FOR -> silence(rule, alertConditionRepository.findLastExecutedAt(taskId), now);
       case AI_ANOMALY -> {
-        var latest = alertConditionRepository.findLatestAiAnomalyFlags(taskId, 1);
+        var latest = alertConditionRepository.findLatestAiAnomalyFlags(taskId, AI_QUIET_WINDOWS);
         yield new AlertCheck(latest.contains(true), null);
       }
     };

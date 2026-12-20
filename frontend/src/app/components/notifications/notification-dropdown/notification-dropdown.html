@@ -39,7 +39,7 @@
       </div>
       <div class="notifications-content">
         @for (notification of notifications(); track notification.id) {
-          <button type="button" class="notification-item" (click)="markAsRead(notification.id)">
+          <button type="button" class="notification-item" (click)="select(notification)">
             <div class="notification-text">
               <h5>{{ notification.title }}</h5>
               <p>{{ notification.content }}</p>

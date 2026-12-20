@@ -113,11 +113,11 @@ public class AlertConditionCheckerTests {
   }
 
   @Test
-  void aiAnomaly_shouldBreach_whenLatestWindowIsAnomaly() {
+  void aiAnomaly_shouldStayBreached_untilThirtyWindowsWithoutAnomaly() {
     task.enableAiAnalysis(AiSensitivity.MEDIUM);
     var rule = rule(AlertConditionType.AI_ANOMALY, null, null, null);
-    when(alertConditionRepository.findLatestAiAnomalyFlags(7L, 1))
-        .thenReturn(List.of(true), List.of(false), List.of());
+    when(alertConditionRepository.findLatestAiAnomalyFlags(7L, 30))
+        .thenReturn(List.of(false, false, true), List.of(false, false), List.of());
 
     assertTrue(alertConditionChecker.check(rule, NOW).breached());
     assertFalse(alertConditionChecker.check(rule, NOW).breached());
