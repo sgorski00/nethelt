@@ -1,0 +1,66 @@
+<div class="content-details">
+  <div class="content-details-header">
+    <h2>User statistics</h2>
+    <button type="button" (click)="refresh()">
+      <i class="fa-solid fa-rotate-right"></i> Refresh
+    </button>
+  </div>
+  @if (errorMessage(); as errorMessage) {
+    <div class="message-box">
+      <p class="error-message">{{ errorMessage }}</p>
+    </div>
+  }
+  <div class="content-details-body">
+    <app-filters-panel [active]="hasFilters()">
+      <div class="filters-panel">
+        <div class="filters">
+          <label>
+            From:
+            <input type="date" [value]="from()" [max]="to()" (change)="onFromChange($event)" />
+          </label>
+
+          <label>
+            To:
+            <input type="date" [value]="to()" [min]="from()" (change)="onToChange($event)" />
+          </label>
+
+          <button type="button" [disabled]="!hasFilters()" (click)="clearFilters()">
+            <i class="fa-solid fa-xmark"></i> Clear
+          </button>
+        </div>
+
+        <div class="filters">
+          <button type="button" (click)="showLastDays(7)">Last 7 days</button>
+          <button type="button" (click)="showLastDays(30)">Last 30 days</button>
+          <button type="button" (click)="showLastDays(90)">Last 90 days</button>
+          <button type="button" (click)="showLastDays(365)">Last year</button>
+        </div>
+      </div>
+    </app-filters-panel>
+
+    @if (statistics(); as statistics) {
+      <div class="statistics-kpis">
+        <div class="statistics-kpi">
+          <span class="statistics-kpi-label">Active users</span>
+          <span class="statistics-kpi-value">{{ statistics.activeUsers | number }}</span>
+          <span class="statistics-kpi-hint">Logged in at least once in the period</span>
+        </div>
+        <div class="statistics-kpi">
+          <span class="statistics-kpi-label">New users</span>
+          <span class="statistics-kpi-value">{{ statistics.newUsers | number }}</span>
+          <span class="statistics-kpi-hint">Registered in the period</span>
+        </div>
+      </div>
+
+      <section class="statistics-section">
+        <h3>
+          Users per day
+          <small>({{ statistics.from }} – {{ statistics.to }}, UTC)</small>
+        </h3>
+        <app-user-statistics-chart [days]="statistics.days" />
+      </section>
+    } @else if (statistics() === undefined) {
+      <p>Loading...</p>
+    }
+  </div>
+</div>

@@ -1,0 +1,4 @@
+@NullMarked
+package pl.sgorski.nethelt.webapi.features.user_activity.dto.param;
+
+import org.jspecify.annotations.NullMarked;

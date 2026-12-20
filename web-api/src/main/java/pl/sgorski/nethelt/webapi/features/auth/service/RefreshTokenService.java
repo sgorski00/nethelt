@@ -9,6 +9,7 @@ import pl.sgorski.nethelt.webapi.features.auth.config.AuthProperties;
 import pl.sgorski.nethelt.webapi.features.auth.domain.RefreshToken;
 import pl.sgorski.nethelt.webapi.features.auth.repository.RefreshTokenRepository;
 import pl.sgorski.nethelt.webapi.features.user.domain.User;
+import pl.sgorski.nethelt.webapi.features.user_activity.service.UserActivityService;
 
 @Service
 @RequiredArgsConstructor
@@ -16,9 +17,11 @@ public class RefreshTokenService {
 
   private final AuthProperties authProperties;
   private final RefreshTokenRepository refreshTokenRepository;
+  private final UserActivityService userActivityService;
 
   @Transactional
   public RefreshToken generateRefreshToken(User user) {
+    userActivityService.recordActivityToday(user.getId());
     var expiration = authProperties.refreshTokenExpiration();
     var token = new RefreshToken(user, Instant.now().plus(expiration));
     return refreshTokenRepository.save(token);

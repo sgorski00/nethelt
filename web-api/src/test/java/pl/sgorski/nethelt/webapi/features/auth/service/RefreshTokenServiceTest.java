@@ -16,6 +16,7 @@ import pl.sgorski.nethelt.webapi.exception.domain.auth.RefreshTokenNotFoundExcep
 import pl.sgorski.nethelt.webapi.features.auth.config.AuthProperties;
 import pl.sgorski.nethelt.webapi.features.auth.domain.RefreshToken;
 import pl.sgorski.nethelt.webapi.features.auth.repository.RefreshTokenRepository;
+import pl.sgorski.nethelt.webapi.features.user_activity.service.UserActivityService;
 import pl.sgorski.nethelt.webapi.utils.TestUserFactory;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,6 +25,8 @@ public class RefreshTokenServiceTest {
   @Mock private AuthProperties authProperties;
 
   @Mock private RefreshTokenRepository refreshTokenRepository;
+
+  @Mock private UserActivityService userActivityService;
 
   @InjectMocks private RefreshTokenService refreshTokenService;
 
@@ -37,6 +40,7 @@ public class RefreshTokenServiceTest {
 
     assertTrue(token.isValid());
     assertEquals(user, token.getUser());
+    verify(userActivityService).recordActivityToday(user.getId());
   }
 
   @Test
