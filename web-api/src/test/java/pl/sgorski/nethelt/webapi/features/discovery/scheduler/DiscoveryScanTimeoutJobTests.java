@@ -25,7 +25,7 @@ public class DiscoveryScanTimeoutJobTests {
   void task_shouldTimeOutEachExpiredScan() {
     when(discoveryScanTimeoutService.findExpiredScanIds()).thenReturn(List.of(1L, 2L));
 
-    discoveryScanTimeoutJob.timeOutExpiredScans();
+    discoveryScanTimeoutJob.run();
 
     verify(discoveryScanTimeoutService).timeOut(1L);
     verify(discoveryScanTimeoutService).timeOut(2L);
@@ -36,7 +36,7 @@ public class DiscoveryScanTimeoutJobTests {
     when(discoveryScanTimeoutService.findExpiredScanIds()).thenReturn(List.of(1L, 2L));
     doThrow(new RuntimeException("DB down")).when(discoveryScanTimeoutService).timeOut(1L);
 
-    assertDoesNotThrow(() -> discoveryScanTimeoutJob.timeOutExpiredScans());
+    assertDoesNotThrow(() -> discoveryScanTimeoutJob.run());
     verify(discoveryScanTimeoutService).timeOut(2L);
   }
 
@@ -45,7 +45,7 @@ public class DiscoveryScanTimeoutJobTests {
     when(discoveryScanTimeoutService.findExpiredScanIds())
         .thenThrow(new RuntimeException("DB down"));
 
-    assertDoesNotThrow(() -> discoveryScanTimeoutJob.timeOutExpiredScans());
+    assertDoesNotThrow(() -> discoveryScanTimeoutJob.run());
     verify(discoveryScanTimeoutService, never()).timeOut(any());
   }
 }

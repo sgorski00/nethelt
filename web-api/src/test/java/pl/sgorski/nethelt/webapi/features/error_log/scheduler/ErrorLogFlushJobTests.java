@@ -23,7 +23,7 @@ class ErrorLogFlushJobTests {
   void task_shouldNotThrow_whenServiceThrows() {
     when(errorLogService.saveBufferedErrorLogs()).thenThrow(new RuntimeException("DB down"));
 
-    assertDoesNotThrow(job::saveBufferedErrorLogs);
+    assertDoesNotThrow(job::run);
   }
 
   @Test
@@ -36,7 +36,7 @@ class ErrorLogFlushJobTests {
               return 0;
             });
 
-    job.saveBufferedErrorLogs();
+    job.run();
 
     assertTrue(buffer.drain().isEmpty());
   }

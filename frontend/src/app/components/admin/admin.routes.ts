@@ -19,6 +19,11 @@ export const adminRoutes: Routes = [
         path: 'error-logs',
         loadComponent: () => import('./error-logs/admin-error-logs').then((m) => m.AdminErrorLogs),
       },
+      {
+        path: 'scheduled-jobs',
+        loadComponent: () =>
+          import('./scheduled-jobs/admin-scheduled-jobs').then((m) => m.AdminScheduledJobs),
+      },
     ],
   },
 ];

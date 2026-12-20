@@ -40,7 +40,7 @@ class ErrorLogCaptureTests extends PostgresIntegrationTest {
 
     logger.error("Failed to delete network {}", 7, new IllegalStateException("constraint"));
     logger.warn("Only a warning");
-    errorLogFlushJob.saveBufferedErrorLogs();
+    errorLogFlushJob.run();
 
     var errorLogs =
         errorLogService

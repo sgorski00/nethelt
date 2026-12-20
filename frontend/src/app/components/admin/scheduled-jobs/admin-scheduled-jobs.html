@@ -1,0 +1,80 @@
+<div class="content-details">
+  <div class="content-details-header">
+    <h2>Scheduled jobs</h2>
+    <button type="button" (click)="refresh()">
+      <i class="fa-solid fa-rotate-right"></i> Refresh
+    </button>
+  </div>
+  @if (errorMessage(); as errorMessage) {
+    <div class="message-box">
+      <p class="error-message">{{ errorMessage }}</p>
+    </div>
+  }
+  @if (successMessage(); as message) {
+    <div class="message-box">
+      <p class="success-message">{{ message }}</p>
+    </div>
+  }
+  <div class="content-details-body">
+    @if (jobs(); as jobs) {
+      @if (jobs.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>Schedule</th>
+                <th>Status</th>
+                <th>Last started</th>
+                <th>Last finished</th>
+                <th>Triggered by</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (job of jobs; track job.id) {
+                <tr>
+                  <td>{{ label(job) }}</td>
+                  <td class="mono job-schedule">{{ scheduleText(job) }}</td>
+                  <td>
+                    @if (job.running) {
+                      <span class="badge neutral">Running</span>
+                    } @else {
+                      <span class="badge success">Idle</span>
+                    }
+                  </td>
+                  <td class="job-time">
+                    {{
+                      job.lastStartedAt ? (job.lastStartedAt | date: 'yyyy-MM-dd HH:mm:ss') : '-'
+                    }}
+                  </td>
+                  <td class="job-time">
+                    {{
+                      job.lastFinishedAt ? (job.lastFinishedAt | date: 'yyyy-MM-dd HH:mm:ss') : '-'
+                    }}
+                  </td>
+                  <td>{{ job.lastTrigger ? JOB_TRIGGER_LABELS[job.lastTrigger] : '-' }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="action-button"
+                      [disabled]="job.running"
+                      (click)="runJob(job)"
+                    >
+                      <i class="fa-solid fa-play"></i> Run now
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Run times are kept in memory and reset when the server restarts.</p>
+      } @else {
+        <p>No scheduled jobs.</p>
+      }
+    } @else {
+      <p>Loading...</p>
+    }
+  </div>
+</div>

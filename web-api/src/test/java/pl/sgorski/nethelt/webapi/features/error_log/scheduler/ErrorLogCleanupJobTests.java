@@ -18,7 +18,7 @@ class ErrorLogCleanupJobTests {
 
   @Test
   void task_shouldDeleteExpiredErrorLogs() {
-    assertDoesNotThrow(() -> errorLogCleanupJob.deleteExpiredErrorLogs());
+    assertDoesNotThrow(() -> errorLogCleanupJob.run());
     verify(errorLogService).deleteExpiredErrorLogs();
   }
 
@@ -26,6 +26,6 @@ class ErrorLogCleanupJobTests {
   void task_shouldNotThrow_whenServiceThrows() {
     when(errorLogService.deleteExpiredErrorLogs()).thenThrow(new RuntimeException("DB down"));
 
-    assertDoesNotThrow(() -> errorLogCleanupJob.deleteExpiredErrorLogs());
+    assertDoesNotThrow(() -> errorLogCleanupJob.run());
   }
 }

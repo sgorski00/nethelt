@@ -2,19 +2,25 @@ package pl.sgorski.nethelt.webapi.features.discovery.scheduler;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import pl.sgorski.nethelt.webapi.features.discovery.service.DiscoveryScanTimeoutService;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.JobSchedule;
+import pl.sgorski.nethelt.webapi.features.scheduled_job.domain.ScheduledJob;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class DiscoveryScanTimeoutJob {
+public class DiscoveryScanTimeoutJob implements ScheduledJob {
 
   private final DiscoveryScanTimeoutService discoveryScanTimeoutService;
 
-  @Scheduled(fixedDelayString = "${discovery.scan.timeout-check-interval}")
-  public void timeOutExpiredScans() {
+  @Override
+  public JobSchedule schedule() {
+    return JobSchedule.fixedDelay("${discovery.scan.timeout-check-interval}");
+  }
+
+  @Override
+  public void run() {
     try {
       var scanIds = discoveryScanTimeoutService.findExpiredScanIds();
       log.debug("Timing out {} discovery scans", scanIds.size());

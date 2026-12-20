@@ -23,7 +23,7 @@ public class AgentAvailabilityCheckJobTests {
   void task_shouldMarkEachFoundAgentAsOffline() {
     when(agentAvailabilityService.findAgentIdsToMarkOffline(any())).thenReturn(List.of(1L, 2L));
 
-    agentAvailabilityCheckJob.checkAvailability();
+    agentAvailabilityCheckJob.run();
 
     verify(agentAvailabilityService).markOffline(eq(1L), any());
     verify(agentAvailabilityService).markOffline(eq(2L), any());
@@ -36,7 +36,7 @@ public class AgentAvailabilityCheckJobTests {
         .when(agentAvailabilityService)
         .markOffline(eq(1L), any());
 
-    assertDoesNotThrow(() -> agentAvailabilityCheckJob.checkAvailability());
+    assertDoesNotThrow(() -> agentAvailabilityCheckJob.run());
     verify(agentAvailabilityService).markOffline(eq(2L), any());
   }
 
@@ -45,7 +45,7 @@ public class AgentAvailabilityCheckJobTests {
     when(agentAvailabilityService.findAgentIdsToMarkOffline(any()))
         .thenThrow(new RuntimeException("DB down"));
 
-    assertDoesNotThrow(() -> agentAvailabilityCheckJob.checkAvailability());
+    assertDoesNotThrow(() -> agentAvailabilityCheckJob.run());
     verify(agentAvailabilityService, never()).markOffline(any(), any());
   }
 }
