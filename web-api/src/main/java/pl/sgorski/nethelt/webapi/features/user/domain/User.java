@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.jspecify.annotations.Nullable;
@@ -44,6 +45,7 @@ public class User implements UserDetails {
       cascade = CascadeType.ALL,
       orphanRemoval = true,
       fetch = FetchType.LAZY)
+  @BatchSize(size = 100)
   @Getter
   private Set<UserIdentity> identities = new HashSet<>();
 
@@ -112,8 +114,16 @@ public class User implements UserDetails {
     profile.assignUser(this);
   }
 
+  public void changeRole(Role role) {
+    this.role = role;
+  }
+
   public void delete() {
     this.deletedAt = Instant.now();
+  }
+
+  public AccountStatus getStatus() {
+    return deletedAt == null ? AccountStatus.ACTIVE : AccountStatus.DELETED;
   }
 
   @Override

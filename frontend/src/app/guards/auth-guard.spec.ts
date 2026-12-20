@@ -7,19 +7,24 @@ import {
 } from '@angular/router';
 import { AuthService } from '../services/auth-service';
 import { NetworkContextService } from '../services/network-context-service';
-import { requireAuth, requireGuest } from './auth-guard';
+import { requireAdmin, requireAuth, requireGuest } from './auth-guard';
 
 describe('auth guards', () => {
   let authenticated: boolean;
+  let admin: boolean;
   let activeNetworkId: number | null;
 
   beforeEach(() => {
     authenticated = false;
+    admin = false;
     activeNetworkId = null;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isAuthenticated: () => authenticated } },
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => authenticated, isAdmin: () => admin },
+        },
         {
           provide: NetworkContextService,
           useValue: { getActiveNetworkId: () => activeNetworkId },
@@ -58,5 +63,22 @@ describe('auth guards', () => {
     activeNetworkId = 1;
     const result = run(requireGuest) as UrlTree;
     expect(result.toString()).toBe('/console');
+  });
+
+  it('requireAdmin allows admin', () => {
+    authenticated = true;
+    admin = true;
+    expect(run(requireAdmin)).toBe(true);
+  });
+
+  it('requireAdmin redirects user without admin role to /networks', () => {
+    authenticated = true;
+    const result = run(requireAdmin) as UrlTree;
+    expect(result.toString()).toBe('/networks');
+  });
+
+  it('requireAdmin redirects anonymous user to /login', () => {
+    const result = run(requireAdmin) as UrlTree;
+    expect(result.toString()).toBe('/login');
   });
 });

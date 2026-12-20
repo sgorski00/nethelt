@@ -1,0 +1,138 @@
+<div class="content-details">
+  <div class="content-details-header">
+    <h2>Users</h2>
+  </div>
+  @if (errorMessage(); as errorMessage) {
+    <div class="message-box">
+      <p class="error-message">{{ errorMessage }}</p>
+    </div>
+  }
+  <div class="content-details-body">
+    <app-filters-panel [active]="hasFilters()">
+      <div class="filters-panel">
+        <div class="filters">
+          <label>
+            Email or username:
+            <input
+              type="text"
+              placeholder="Search users"
+              [value]="searchInput()"
+              (input)="onSearchInput($event)"
+              (keydown.enter)="applySearch()"
+            />
+          </label>
+
+          <label>
+            Role:
+            <select [value]="selectedRole()" (change)="onRoleChange($event)">
+              <option value="">All roles</option>
+              @for (role of roles; track role) {
+                <option [value]="role">{{ USER_ROLE_LABELS[role] }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Status:
+            <select [value]="selectedStatus()" (change)="onStatusChange($event)">
+              <option value="">All statuses</option>
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ ACCOUNT_STATUS_LABELS[status] }}</option>
+              }
+            </select>
+          </label>
+
+          <button type="button" (click)="applySearch()">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
+          </button>
+
+          <button type="button" [disabled]="!hasFilters()" (click)="clearFilters()">
+            <i class="fa-solid fa-xmark"></i> Clear
+          </button>
+        </div>
+
+        <div class="filters">
+          <label>
+            Sort by:
+            <select [value]="sort()" (change)="onSortChange($event)">
+              <option value="createdAt,desc">Newest</option>
+              <option value="createdAt,asc">Oldest</option>
+              <option value="email,asc">Email A-Z</option>
+              <option value="email,desc">Email Z-A</option>
+            </select>
+          </label>
+
+          <label>
+            Per page:
+            <select [value]="pageSize()" (change)="onPageSizeChange($event)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </div>
+    </app-filters-panel>
+
+    @if (users(); as userPage) {
+      @if (userPage.content.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Sign-in methods</th>
+                <th>Created</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of userPage.content; track user.id) {
+                <tr>
+                  <td>{{ user.email }}</td>
+                  <td>{{ user.username ?? '-' }}</td>
+                  <td>{{ USER_ROLE_LABELS[user.role] }}</td>
+                  <td>
+                    @if (user.isLocal) {
+                      <span class="badge">Password</span>
+                    }
+                    @for (provider of user.providers; track provider) {
+                      <span class="badge">{{ provider }}</span>
+                    }
+                  </td>
+                  <td>{{ user.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.success]="user.status === AccountStatus.ACTIVE"
+                      [class.danger]="user.status === AccountStatus.DELETED"
+                      [title]="
+                        user.deletedAt
+                          ? 'Deleted ' + (user.deletedAt | date: 'yyyy-MM-dd HH:mm')
+                          : ''
+                      "
+                    >
+                      {{ ACCOUNT_STATUS_LABELS[user.status] }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalElements]="userPage.totalElements"
+          (pageChange)="onPageChange($event)"
+        />
+      } @else {
+        <p>{{ hasFilters() ? 'No users match the filters.' : 'No users yet.' }}</p>
+      }
+    } @else if (users() === undefined) {
+      <p>Loading...</p>
+    }
+  </div>
+</div>

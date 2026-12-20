@@ -29,6 +29,27 @@ describe('AuthService', () => {
     expect(service.accessToken).toBe('jwt');
   });
 
+  const tokenWithRoles = (roles: string[]) =>
+    `header.${btoa(JSON.stringify({ roles })).replace(/=+$/, '')}.signature`;
+
+  it('is admin when token has the admin role', () => {
+    localStorage.setItem('token', tokenWithRoles(['ROLE_ADMIN']));
+    setUp();
+    expect(service.isAdmin()).toBe(true);
+  });
+
+  it('is not admin when token has only the user role', () => {
+    localStorage.setItem('token', tokenWithRoles(['ROLE_USER']));
+    setUp();
+    expect(service.isAdmin()).toBe(false);
+  });
+
+  it('is not admin when token cannot be decoded', () => {
+    localStorage.setItem('token', 'jwt');
+    setUp();
+    expect(service.isAdmin()).toBe(false);
+  });
+
   it('saves token after login', () => {
     setUp();
     service.login({ email: 'user@test.com', password: 'secret' }).subscribe();

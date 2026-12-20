@@ -13,6 +13,11 @@
             <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Console
           </a>
         }
+        @if (isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="active" class="nav-link" (click)="closeMenu()">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i> Admin
+          </a>
+        }
         <a routerLink="/help" routerLinkActive="active" class="nav-link" (click)="closeMenu()">
           <i class="fa-solid fa-circle-question" aria-hidden="true"></i> Help
         </a>

@@ -24,6 +24,10 @@ public class PasswordValidator implements ConstraintValidator<ValidPassword, Pas
   private static final Pattern PASSWORD_PATTERN =
       Pattern.compile("^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^a-zA-Z0-9])(?=\\S+$).{8,}$");
 
+  public static boolean isStrongPassword(String password) {
+    return PASSWORD_PATTERN.matcher(password).matches();
+  }
+
   @Override
   public boolean isValid(PasswordChange request, ConstraintValidatorContext context) {
 
@@ -36,7 +40,7 @@ public class PasswordValidator implements ConstraintValidator<ValidPassword, Pas
       return false;
     }
 
-    if (!PASSWORD_PATTERN.matcher(request.newPassword()).matches()) {
+    if (!isStrongPassword(request.newPassword())) {
       context.disableDefaultConstraintViolation();
       context
           .buildConstraintViolationWithTemplate(

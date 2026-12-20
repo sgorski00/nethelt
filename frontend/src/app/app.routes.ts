@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { requireAuth, requireGuest } from './guards/auth-guard';
+import { requireAdmin, requireAuth, requireGuest } from './guards/auth-guard';
 
 export const routes: Routes = [
   {
@@ -59,5 +59,10 @@ export const routes: Routes = [
     path: 'console',
     loadChildren: () => import('./components/console/console.routes').then((m) => m.consoleRoutes),
     canActivate: [requireAuth],
+  },
+  {
+    path: 'admin',
+    loadChildren: () => import('./components/admin/admin.routes').then((m) => m.adminRoutes),
+    canActivate: [requireAdmin],
   },
 ];

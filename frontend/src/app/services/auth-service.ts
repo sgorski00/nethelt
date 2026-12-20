@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { LoginRequest } from '../models/auth/login-request';
@@ -12,6 +12,19 @@ import {
   PasswordResetRequest,
 } from '../models/auth/password-reset-request';
 
+const ADMIN_ROLE = 'ROLE_ADMIN';
+
+function readRoles(token: string | null): string[] {
+  if (!token) return [];
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const roles = JSON.parse(atob(payload)).roles;
+    return Array.isArray(roles) ? roles : [];
+  } catch {
+    return [];
+  }
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -21,8 +34,9 @@ export class AuthService {
   private readonly httpClient = inject(HttpClient);
   private readonly router = inject(Router);
 
-  private readonly authenticated = signal(!!localStorage.getItem(this.jwtTokenKey));
-  public readonly isAuthenticated = this.authenticated.asReadonly();
+  private readonly token = signal(localStorage.getItem(this.jwtTokenKey));
+  public readonly isAuthenticated = computed(() => !!this.token());
+  public readonly isAdmin = computed(() => readRoles(this.token()).includes(ADMIN_ROLE));
 
   private refreshTokenRequest$: Observable<LoginResponse> | null = null;
 
@@ -77,11 +91,11 @@ export class AuthService {
 
   private saveAccessToken(token: string): void {
     localStorage.setItem(this.jwtTokenKey, token);
-    this.authenticated.set(true);
+    this.token.set(token);
   }
 
   private clearAccessToken(): void {
     localStorage.removeItem(this.jwtTokenKey);
-    this.authenticated.set(false);
+    this.token.set(null);
   }
 }
