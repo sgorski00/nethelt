@@ -83,8 +83,10 @@ public class AlertEvaluationService {
         network.getUser().getId(),
         network.getId(),
         network.getName(),
+        device.getId(),
         device.getName(),
         rule.getTask().getId(),
+        rule.getConditionType(),
         rule.describe(),
         check.value());
   }
@@ -96,6 +98,7 @@ public class AlertEvaluationService {
         network.getUser().getId(),
         network.getId(),
         network.getName(),
+        device.getId(),
         device.getName(),
         rule.getTask().getId(),
         rule.getConditionType(),

@@ -32,7 +32,16 @@ public class AlertEventListenerTests {
     when(notificationPreferencesService.getEnabledChannels(1L)).thenReturn(ALL_CHANNELS);
 
     alertEventListener.handle(
-        new AlertFiredEvent(1L, 5L, "Home", "Router", 7L, "anomaly found by AI", null));
+        new AlertFiredEvent(
+            1L,
+            5L,
+            "Home",
+            3L,
+            "Router",
+            7L,
+            AlertConditionType.AI_ANOMALY,
+            "anomaly found by AI",
+            null));
 
     verify(notificationDeliveryService).send(any(), eq(ALL_CHANNELS));
   }
@@ -56,6 +65,6 @@ public class AlertEventListenerTests {
   }
 
   private static AlertResolvedEvent resolved(AlertConditionType conditionType) {
-    return new AlertResolvedEvent(1L, 5L, "Home", "Router", 7L, conditionType, "condition");
+    return new AlertResolvedEvent(1L, 5L, "Home", 3L, "Router", 7L, conditionType, "condition");
   }
 }

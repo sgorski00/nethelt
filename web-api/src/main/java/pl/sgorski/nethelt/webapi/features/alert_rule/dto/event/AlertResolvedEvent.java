@@ -6,6 +6,7 @@ public record AlertResolvedEvent(
     Long userId,
     Long networkId,
     String networkName,
+    Long deviceId,
     String deviceName,
     Long taskId,
     AlertConditionType conditionType,

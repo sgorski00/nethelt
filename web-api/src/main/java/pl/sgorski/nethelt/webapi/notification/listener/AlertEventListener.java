@@ -34,7 +34,9 @@ public class AlertEventListener {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handle(AlertFiredEvent event) {
     var variables = variables(event.networkId(), event.networkName(), event.deviceName());
+    variables.put("deviceId", String.valueOf(event.deviceId()));
     variables.put("taskId", String.valueOf(event.taskId()));
+    variables.put("conditionType", event.conditionType().name());
     variables.put("condition", event.condition());
     if (event.value() != null) {
       variables.put("value", String.format("%.0f", event.value()));
@@ -59,7 +61,9 @@ public class AlertEventListener {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handle(AlertResolvedEvent event) {
     var variables = variables(event.networkId(), event.networkName(), event.deviceName());
+    variables.put("deviceId", String.valueOf(event.deviceId()));
     variables.put("taskId", String.valueOf(event.taskId()));
+    variables.put("conditionType", event.conditionType().name());
     variables.put("condition", event.condition());
     send(
         new NotificationCommand(
