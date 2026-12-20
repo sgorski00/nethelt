@@ -98,6 +98,7 @@ public class AlertEvaluationService {
         network.getName(),
         device.getName(),
         rule.getTask().getId(),
+        rule.getConditionType(),
         rule.describe());
   }
 }
