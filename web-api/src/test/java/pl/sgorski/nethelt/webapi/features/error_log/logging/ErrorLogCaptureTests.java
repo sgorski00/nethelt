@@ -3,6 +3,7 @@ package pl.sgorski.nethelt.webapi.features.error_log.logging;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +21,17 @@ class ErrorLogCaptureTests extends PostgresIntegrationTest {
 
   private static final String LOGGER_NAME = "error-log-capture.test";
 
+  @Autowired private ErrorLogAppenderRegistrar errorLogAppenderRegistrar;
   @Autowired private ErrorLogFlushJob errorLogFlushJob;
   @Autowired private ErrorLogService errorLogService;
   @Autowired private ErrorLogRepository errorLogRepository;
+
+  // starting another Spring context resets Logback, which drops the appender of a cached context
+  @BeforeEach
+  void reattachAppender() {
+    errorLogAppenderRegistrar.detach();
+    errorLogAppenderRegistrar.attach();
+  }
 
   @AfterEach
   void tearDown() {

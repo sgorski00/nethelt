@@ -14,7 +14,7 @@ Network monitoring platform consisting of a Spring Boot backend, Angular web app
 | Directory | Description |
 |-----------|-------------|
 | `web-api` | Spring Boot backend exposing the REST API, managing users, devices, notifications, and receiving health check results from clients |
-| `desktop-client` | Desktop application with background service (bg-client) and GUI (gui-client) |
+| `desktop-client` | Agent installed in the monitored network: background service (bg-client) and command line tool (cli-client) |
 | `ai-model` | Python module for network anomaly detection using Isolation Forest |
 | `frontend` | Angular web application for monitoring networks, devices, metrics, and user management |
 | `infrastructure` | Docker Compose configuration and environment setup |
@@ -62,16 +62,6 @@ cd frontend
 npm install
 ng serve
 ```
-
-## Status
-
-| Module     | Status         |
-|------------|----------------|
-| client-app | In development |
-| web-api    | In development    |
-| ai-model   | In development    |
-| gui-client | Planned        |
-| frontend   | In development    |
 
 ## Author
 

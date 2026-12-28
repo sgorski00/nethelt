@@ -7,10 +7,11 @@ Spring Boot REST API for the NetHelt project.
 - Authentication and authorization (JWT)
 - OAuth2 providers support: register/login/link accounts
 - Multi-channel Notifications
-- [wip] Networks management
-- [wip] Configuring devices in network
-- [wip] Configuring desktop agent per network
-- [wip] Per device stats configuration and metrics
+- Networks, devices and desktop agent management
+- Monitoring tasks, results and metrics
+- Device discovery in the local network
+- Alert rules and AI anomaly detection
+- Admin panel API: users, user statistics, error logs, scheduled jobs
 
 ## Tech Stack
 
@@ -47,7 +48,3 @@ java -jar target/web-api-1.0-SNAPSHOT.jar
 ```
 
 The API runs on port 8080 by default.
-
-## Dependencies
-
-- `core` - shared models (Device, Result, NetworkConfig)
