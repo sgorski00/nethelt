@@ -1,6 +1,6 @@
 # NetHelt - Desktop Client
 
-Desktop application for network health monitoring. Contains background service and GUI client.
+Desktop application for network health monitoring. Contains a background service and a command line tool.
 
 ## Modules
 
@@ -9,7 +9,7 @@ Desktop application for network health monitoring. Contains background service a
 | `client-core` | Code shared by the other modules (credentials storage) |
 | `bg-client` | Background service that periodically checks network devices and sends results to web-api |
 | `cli-client` | Command line tool (`nethelt auth register\|status\|remove`) |
-| `gui-client` | Desktop GUI application (planned) |
+| `gui-client` | Empty module reserved for a GUI, not part of the release |
 
 ## Installation
 
