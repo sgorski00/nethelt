@@ -1,4 +1,4 @@
-.PHONY: up down build logs test benchmark coverage dist psql
+.PHONY: up down build logs test benchmark load-test load-test-production benchmark-ai coverage dist psql
 
 up:
 	docker compose -f infrastructure/docker-compose.yml up -d
@@ -28,6 +28,16 @@ test:
 benchmark:
 	@echo "Running cache benchmark (results in docs/benchmarks/cache)..."
 	@mvn test -pl web-api -Dtest=CacheBenchmark -Dsurefire.failIfNoSpecifiedTests=false -Dspring.profiles.active=test
+
+load-test:
+	@echo "Running load test on a local copy of the server..."
+	@load-test/local.sh
+
+load-test-production:
+	@load-test/production.sh
+
+benchmark-ai:
+	@load-test/ai_model.py
 
 coverage:
 	mvn clean verify -Pcoverage -Dspring.profiles.active=test

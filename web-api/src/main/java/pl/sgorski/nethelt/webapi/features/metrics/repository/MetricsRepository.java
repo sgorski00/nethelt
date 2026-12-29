@@ -50,7 +50,7 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
       """
       SELECT new pl.sgorski.nethelt.webapi.features.metrics.domain.stats.TypeStats(
                t.type,
-               COUNT(r),
+               COUNT(*),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
                CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double),
                CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
@@ -72,7 +72,7 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
       SELECT new pl.sgorski.nethelt.webapi.features.metrics.domain.stats.BucketStats(
                CAST(FLOOR(EXTRACT(EPOCH FROM r.executedAt) / :bucketSeconds) AS Long) AS bucket,
                t.type,
-               COUNT(r),
+               COUNT(*),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
                CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double),
                CAST(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
@@ -99,15 +99,15 @@ public interface MetricsRepository extends Repository<MonitoringResult, Long> {
                d.name,
                t.id,
                t.type,
-               COUNT(r),
+               COUNT(*),
                CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) AS Long),
-               CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) * 100.0 / COUNT(r) AS Double) AS uptime,
+               CAST(SUM(CASE WHEN r.success THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS Double) AS uptime,
                CAST(AVG(CASE WHEN r.success THEN r.responseTimeMs END) AS Double))
       """
           + SCOPE
           + """
       GROUP BY d.id, d.name, t.id, t.type
-      ORDER BY uptime, COUNT(r) DESC, t.id
+      ORDER BY uptime, COUNT(*) DESC, t.id
       LIMIT :limit
       """)
   List<TaskMetrics> findStatsByTask(
