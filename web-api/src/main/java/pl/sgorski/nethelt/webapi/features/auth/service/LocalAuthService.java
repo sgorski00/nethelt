@@ -23,6 +23,7 @@ public class LocalAuthService {
   private final PasswordEncoder passwordEncoder;
   private final AuthenticationManager authenticationManager;
   private final RefreshTokenService refreshTokenService;
+  private final LoginAttemptLimiter loginAttemptLimiter;
 
   @Transactional
   public User registerUser(RegisterUserCommand command) {
@@ -36,7 +37,9 @@ public class LocalAuthService {
   }
 
   public User login(LoginUserCommand command) {
+    loginAttemptLimiter.registerAttempt(command.email(), command.clientAddress());
     var user = getAuthenticatedUser(command);
+    loginAttemptLimiter.reset(command.email(), command.clientAddress());
     return userService.getUser(user.getId());
   }
 

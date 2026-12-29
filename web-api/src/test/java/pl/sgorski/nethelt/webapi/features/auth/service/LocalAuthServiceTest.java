@@ -3,6 +3,7 @@ package pl.sgorski.nethelt.webapi.features.auth.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -11,9 +12,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.LocalPasswordNotAllowedException;
+import pl.sgorski.nethelt.webapi.exception.domain.auth.LoginAttemptsExceededException;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.PasswordValidationFailedException;
 import pl.sgorski.nethelt.webapi.exception.domain.auth.UserAlreadyExistsException;
 import pl.sgorski.nethelt.webapi.features.auth.dto.command.LoginUserCommand;
@@ -29,6 +32,7 @@ public class LocalAuthServiceTest {
 
   private static final String EMAIL = "john.doe@example.com";
   private static final String PASSWORD = "password123";
+  private static final String CLIENT_ADDRESS = "203.0.113.10";
 
   @Mock private UserService userService;
 
@@ -37,6 +41,8 @@ public class LocalAuthServiceTest {
   @Mock private AuthenticationManager authenticationManager;
 
   @Mock private RefreshTokenService refreshTokenService;
+
+  @Mock private LoginAttemptLimiter loginAttemptLimiter;
 
   @InjectMocks private LocalAuthService localAuthService;
 
@@ -74,7 +80,7 @@ public class LocalAuthServiceTest {
   void login_shouldReturnAuthenticatedUser() {
     var user = TestUserFactory.createLocalUser();
     var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-    var command = new LoginUserCommand(user.getEmail(), "password123");
+    var command = new LoginUserCommand(user.getEmail(), PASSWORD, CLIENT_ADDRESS);
     when(authenticationManager.authenticate(any())).thenReturn(authentication);
     when(userService.getUser(nullable(Long.class))).thenReturn(user);
 
@@ -82,6 +88,31 @@ public class LocalAuthServiceTest {
 
     assertEquals(user, result);
     verify(authenticationManager).authenticate(any());
+    verify(loginAttemptLimiter).reset(user.getEmail(), CLIENT_ADDRESS);
+  }
+
+  @Test
+  void login_shouldNotResetAttempts_whenPasswordIsWrong() {
+    var command = new LoginUserCommand(EMAIL, PASSWORD, CLIENT_ADDRESS);
+    when(authenticationManager.authenticate(any()))
+        .thenThrow(new BadCredentialsException("Bad credentials"));
+
+    assertThrows(BadCredentialsException.class, () -> localAuthService.login(command));
+
+    verify(loginAttemptLimiter).registerAttempt(EMAIL, CLIENT_ADDRESS);
+    verify(loginAttemptLimiter, never()).reset(any(), any());
+  }
+
+  @Test
+  void login_shouldNotCheckPassword_whenLimitIsReached() {
+    var command = new LoginUserCommand(EMAIL, PASSWORD, CLIENT_ADDRESS);
+    doThrow(new LoginAttemptsExceededException(Duration.ofMinutes(1)))
+        .when(loginAttemptLimiter)
+        .registerAttempt(EMAIL, CLIENT_ADDRESS);
+
+    assertThrows(LoginAttemptsExceededException.class, () -> localAuthService.login(command));
+
+    verifyNoInteractions(authenticationManager);
   }
 
   @Test

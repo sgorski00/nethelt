@@ -11,5 +11,5 @@ public interface AuthMapper {
 
   RegisterUserCommand toCommand(RegisterUserRequest request);
 
-  LoginUserCommand toCommand(LoginRequest request);
+  LoginUserCommand toCommand(LoginRequest request, String clientAddress);
 }
