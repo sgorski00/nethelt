@@ -1,0 +1,47 @@
+# Local copy of the server for a trial run: the same memory limits as infrastructure/aws and
+# two CPU cores shared by the database and the API, like on t4g.small. All values are for tests only.
+name: nethelt-load-test
+
+services:
+  postgres:
+    image: postgres:18.2-alpine
+    cpuset: "0,1"
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: load-test
+      POSTGRES_DB: load-test
+    volumes:
+      - ./:/load-test:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d load-test"]
+      interval: 2s
+      retries: 30
+
+  web-api:
+    build:
+      context: ..
+      dockerfile: ./web-api/Dockerfile
+    cpuset: "0,1"
+    mem_limit: 1g
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/load-test
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: load-test
+      JWT_SECRET_KEY: load-test-only-secret-key-load-test-only-secret-key
+      GOOGLE_CLIENT_ID: load-test
+      GOOGLE_CLIENT_SECRET: load-test
+      GITHUB_CLIENT_ID: load-test
+      GITHUB_CLIENT_SECRET: load-test
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+      LOGGING_LEVEL_PL_SGORSKI_NETHELT: INFO
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:8080/api/actuator/health/readiness"]
+      interval: 3s
+      retries: 60
