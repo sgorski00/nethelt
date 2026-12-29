@@ -32,14 +32,23 @@ public interface MonitoringResultRepository extends JpaRepository<MonitoringResu
       @Param("executedAts") Collection<Instant> executedAts);
 
   @Query(
-"""
-        SELECT r
-        FROM MonitoringResult r
-        WHERE r.task = :task
-          AND r.executedAt >= COALESCE(:from, r.executedAt)
-          AND r.executedAt <= COALESCE(:to, r.executedAt)
-        ORDER BY r.executedAt DESC
-""")
+      value =
+          """
+          SELECT r
+          FROM MonitoringResult r
+          WHERE r.task = :task
+            AND r.executedAt >= COALESCE(:from, r.executedAt)
+            AND r.executedAt <= COALESCE(:to, r.executedAt)
+          ORDER BY r.executedAt DESC
+          """,
+      countQuery =
+          """
+          SELECT COUNT(*)
+          FROM MonitoringResult r
+          WHERE r.task = :task
+            AND r.executedAt >= COALESCE(:from, r.executedAt)
+            AND r.executedAt <= COALESCE(:to, r.executedAt)
+          """)
   Page<MonitoringResult> findAllByTaskAndExecutedAtBetween(
       @Param("task") MonitoringTask task,
       @Nullable @Param("from") Instant from,
