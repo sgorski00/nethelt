@@ -174,8 +174,8 @@ W warstwie fizycznej system obejmuje:
 	\item backend uruchamiany w kontenerze Docker na instancji EC2,
 	\item bazę danych PostgreSQL uruchamianą w kontenerze Docker na instancji EC2, której kopia zapasowa jest codziennie zapisywana w usłudze Amazon S3,
 	\item cache Caffeine działający w pamięci procesu backendu,
-	\item serwer pośredniczący (\emph{reverse proxy}), zapewniający szyfrowanie HTTPS w komunikacji z backendem,
-	\item frontend w postaci plików statycznych przechowywanych w usłudze Amazon S3 i udostępnianych przez sieć CDN Amazon CloudFront,
+	\item serwer pośredniczący (\emph{reverse proxy}) Caddy, uruchamiany w kontenerze Docker na instancji EC2, który zapewnia szyfrowanie HTTPS i przekazuje zapytania do backendu,
+	\item frontend w postaci plików statycznych, udostępnianych przez ten sam serwer Caddy,
 	\item moduł AI uruchamiany w usłudze bezserwerowej AWS Lambda,
 	\item klienta desktopowego instalowanego lokalnie na urządzeniu użytkownika.
 \end{itemize}

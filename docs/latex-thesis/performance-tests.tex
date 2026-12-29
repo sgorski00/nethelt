@@ -1,0 +1,277 @@
+\chapter{Testy wydajności i dostępności}
+\label{chap:performance-tests}
+
+\section{Cel i zakres testów}
+
+W rozdziale~\ref{chap:project-assumptions} określono wymagania niefunkcjonalne systemu (tabela~\ref{tab:nonfunctional-requirements}). Celem opisanych tu testów było sprawdzenie, czy działający system spełnia sześć z nich:
+\begin{itemize}
+	\item obsługuje co najmniej 100 równoczesnych użytkowników,
+	\item odpowiada na 95\% zapytań do API w czasie krótszym niż 500~ms,
+	\item dzięki mechanizmowi cache skraca czas odpowiedzi dla najczęściej używanych danych o co najmniej 30\%,
+	\item przetwarza jednominutowe okno danych jednego urządzenia w module AI w czasie krótszym niż 100~ms,
+	\item jest dostępny przez co najmniej 99\% czasu w miesiącu,
+	\item nie ma pojedynczej przerwy dłuższej niż 1 godzina.
+\end{itemize}
+
+Testy przeprowadzono na wdrożonym systemie w chmurze AWS, więc ich wyniki pokazują to, czego doświadczyłby prawdziwy użytkownik. Wyjątkiem jest test cache, który wykonano na komputerze programisty. Porównuje on ze sobą różne warianty tego samego systemu, więc ważna jest w nim różnica między wariantami, a nie sam czas.
+
+\section{Test obciążeniowy API}
+
+\subsection{Środowisko}
+
+Backend, baza danych i serwer pośredniczący działają na jednej maszynie wirtualnej Amazon EC2 typu \texttt{t4g.small}, która ma 2 procesory wirtualne i 2~GB pamięci. Baza danych PostgreSQL może wykorzystać najwyżej 384~MB pamięci, a backend 1~GB. Ruch użytkowników generowano z jednego komputera spoza chmury AWS, więc zmierzone czasy obejmują też przesłanie danych przez Internet.
+
+Do testu użyto narzędzia k6~\cite{www6}. Jest to program o otwartym kodzie źródłowym, który symuluje wielu użytkowników jednocześnie i mierzy czas odpowiedzi serwera. Zachowanie użytkownika opisuje się w krótkim skrypcie w języku JavaScript.
+
+\subsection{Scenariusz}
+
+Przyjęto, że równoczesny użytkownik to osoba, która jest zalogowana i przegląda aplikację. Nie wysyła zapytań bez przerwy: otwiera stronę, czyta ją przez losowy czas od 1 do 5 sekund i przechodzi do następnej. Każdy ze 100 użytkowników ma własne konto. Po otwarciu 20 stron loguje się ponownie.
+
+Strony wybierano losowo z prawdopodobieństwem podanym w tabeli~\ref{tab:load-test-pages}. Udziały stron są założeniem, przyjętym na podstawie tego, do czego służy system: najczęściej ogląda się wykresy, a najrzadziej listę alertów. Otwarcie strony wysyła te same zapytania, które wysyła aplikacja webowa.
+
+\begin{table}[H]
+	\centering
+	\caption{Strony otwierane przez użytkowników w teście obciążeniowym}
+	\label{tab:load-test-pages}
+	\vspace{10pt}
+	\begin{tabular}{lcl}
+		\toprule
+		Strona & Udział & Pobierane dane \\
+		\midrule
+		Metryki & 40\% & metryki z 24 godzin, lista urządzeń, aktywne alerty \\
+		Urządzenia & 25\% & strona listy urządzeń, aktywne alerty \\
+		Wyniki & 25\% & lista urządzeń, zadania urządzenia, 20 ostatnich wyników \\
+		Alerty & 10\% & lista urządzeń, strona listy alertów \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Przed testem do bazy dodano dane testowe: 100 kont, a dla każdego jedną sieć z 10 urządzeniami. Każde urządzenie miało zadanie typu \texttt{PING} wykonywane co minutę i wyniki z ostatnich 26 godzin. Dało to łącznie 1,56~mln wyników. Po teście dane usunięto.
+
+Test składał się z trzech przebiegów. W każdym z nich użytkownicy dołączali stopniowo przez pierwszą minutę. Pierwsze 2 minuty służyły rozgrzaniu systemu i nie wliczano ich do wyników, a kolejne 10 minut było właściwym pomiarem.
+
+\subsection{Sposób oceny}
+
+Wymaganie dotyczy 95\% zapytań, dlatego wyniki oceniano na podstawie 95.~percentyla czasu odpowiedzi, oznaczanego dalej jako p95. Jest to wartość, od której 95\% zapytań było krótszych. Średnia byłaby tu mniej przydatna, bo duża liczba szybkich odpowiedzi może ukryć te wolne.
+
+Uznano, że wymagania są spełnione, jeżeli w każdym z trzech przebiegów p95 jest niższe niż 500~ms, a błędem kończy się mniej niż 1\% zapytań.
+
+\subsection{Wyniki pierwszego testu}
+
+System obsłużył 100 użytkowników bez ani jednego błędu, ale odpowiadał zbyt wolno. W żadnym z przebiegów p95 nie spadło poniżej 500~ms (tabela~\ref{tab:load-test-before}).
+
+\begin{table}[H]
+	\centering
+	\caption{Wyniki testu obciążeniowego przed optymalizacją}
+	\label{tab:load-test-before}
+	\vspace{10pt}
+	\begin{tabular}{ccccc}
+		\toprule
+		Przebieg & Liczba zapytań & Błędy & Średnia [ms] & p95 [ms] \\
+		\midrule
+		1 & 46\,828 & 0\% & 232 & 869 \\
+		2 & 48\,806 & 0\% & 175 & 710 \\
+		3 & 48\,602 & 0\% & 165 & 673 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Najwolniejsze było pobieranie metryk, dla którego p95 wynosiło od 1034 do 1280~ms. Stanowiło ono tylko 14\% zapytań, ale odpowiadało za ponad 40\% łącznego czasu odpowiedzi. Średnie użycie procesora w okresach pięciominutowych dochodziło do 93\%, więc obciążony serwer wolniej obsługiwał także pozostałe zapytania.
+
+\subsection{Optymalizacja}
+
+Strona metryk wykonuje trzy zapytania, które podsumowują wyniki z ostatnich 24 godzin, czyli około 14 tysięcy wierszy. Baza danych znajdowała te wiersze za pomocą indeksu, ale indeks wskazywał tylko ich położenie. Sam wynik i czas odpowiedzi trzeba było odczytać z tabeli, osobno dla każdego wiersza.
+
+Rozwiązaniem był indeks pokrywający (ang. \emph{covering index}), czyli taki, który zawiera wszystkie kolumny potrzebne w zapytaniu. Do indeksu dodano kolumny \texttt{success} i \texttt{response\_time\_ms}. W zapytaniach zmieniono też sposób liczenia wierszy z \texttt{COUNT(r)} na \texttt{COUNT(*)}. Pierwsza postać liczy wartości kolumny \texttt{id}, której nie ma w indeksie, więc nadal wymagałaby czytania tabeli. Druga liczy same wiersze i daje ten sam wynik. Dzięki temu baza może odczytać wszystkie dane z samego indeksu~\cite{www7}.
+
+Ponowny test pokazał jednak, że system zwolnił. W pierwszym przebiegu p95 wzrosło do 1930~ms i test przerwano. Statystyki serwera wskazały przyczynę: użycie procesora spadło do około 60\%, a liczba odczytów z dysku wzrosła do około 3000 na sekundę, czyli do limitu użytego dysku. Większy indeks przestał mieścić się w pamięci bazy razem z tabelą, więc dane trzeba było stale wczytywać z dysku. Najwięcej odczytów powodowało zapytanie, które na stronie wyników liczy wszystkie wyniki zadania. Nadal korzystało ono z \texttt{COUNT(r)}, więc przy każdym otwarciu strony czytało z tabeli 1560 wierszy.
+
+Po zmianie tego zapytania na \texttt{COUNT(*)} problem zniknął. W próbie na lokalnej kopii systemu liczba odczytów z dysku spadła z około 433 tysięcy do 9 tysięcy.
+
+\subsection{Wyniki po optymalizacji}
+
+Test powtórzono na tym samym serwerze, z tym samym scenariuszem i taką samą ilością danych. Tym razem wymagania były spełnione w każdym przebiegu (tabela~\ref{tab:load-test-after}).
+
+\begin{table}[H]
+	\centering
+	\caption{Wyniki testu obciążeniowego po optymalizacji}
+	\label{tab:load-test-after}
+	\vspace{10pt}
+	\begin{tabular}{ccccc}
+		\toprule
+		Przebieg & Liczba zapytań & Błędy & Średnia [ms] & p95 [ms] \\
+		\midrule
+		1 & 51\,732 & 0\% & 80 & 212 \\
+		2 & 51\,864 & 0\% & 76 & 197 \\
+		3 & 51\,951 & 0\% & 75 & 195 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Tabela~\ref{tab:load-test-endpoints} porównuje p95 najważniejszych operacji. Podano w niej najniższy i najwyższy wynik z trzech przebiegów.
+
+\begin{table}[H]
+	\centering
+	\caption{Czas p95 wybranych operacji przed optymalizacją i po niej}
+	\label{tab:load-test-endpoints}
+	\vspace{10pt}
+	\begin{tabular}{lcc}
+		\toprule
+		Operacja & Przed [ms] & Po [ms] \\
+		\midrule
+		Logowanie & 484--605 & 269--306 \\
+		Lista urządzeń & 308--489 & 89--101 \\
+		Wyniki zadania & 356--546 & 140--151 \\
+		Metryki & 1034--1280 & 378--416 \\
+		Lista alertów & 316--476 & 90--103 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Przyspieszyły wszystkie operacje, także te, których nie zmieniano. Wszystkie działają na jednym serwerze, więc odciążenie bazy danych pomogło każdej z nich. Najwyższe średnie użycie procesora spadło z 93\% do 65\%.
+
+\section{Mechanizm cache}
+
+\subsection{Dane przechowywane w cache}
+
+Cache to pamięć podręczna, w której backend zapamiętuje często odczytywane dane, żeby nie pobierać ich za każdym razem z bazy. Przechowywane są w niej dane, o które system pyta często, a które rzadko się zmieniają:
+\begin{itemize}
+	\item lista zadań monitorujących, którą każdy agent regularnie pobiera z backendu,
+	\item dane agenta, sprawdzane przy każdym jego zapytaniu,
+	\item włączone kanały powiadomień użytkownika, odczytywane przy wysyłaniu każdego powiadomienia.
+\end{itemize}
+
+Gdy dane się zmienią, ich kopia jest usuwana z cache, a następny odczyt pobiera je ponownie z bazy. Metryk nie umieszczono w cache, ponieważ ich zakres kończy się zawsze na bieżącej chwili i prawie każde zapytanie jest inne.
+
+\subsection{Sposób pomiaru}
+
+Porównano trzy warianty tego samego backendu: bez cache, z cache Caffeine, który działa w pamięci aplikacji, oraz z cache Redis, który działa jako osobny serwer. Dla każdego wariantu po rozgrzaniu wykonano 5 rund po 1000 zapytań HTTP, a odczyt kanałów powiadomień, który nie ma własnego adresu w API, wywołano 5 razy po 10\,000 razy bezpośrednio w kodzie. Kolejność wariantów zmieniała się w każdej rundzie, żeby chwilowe spowolnienie komputera nie zaszkodziło tylko jednemu z nich.
+
+\subsection{Wyniki}
+
+\begin{table}[H]
+	\centering
+	\caption{Średni czas odpowiedzi bez cache i z cache}
+	\label{tab:cache}
+	\vspace{10pt}
+	\begin{tabular}{lcccc}
+		\toprule
+		Operacja & \makecell{Bez cache\\{[ms]}} & \makecell{Caffeine\\{[ms]}} & \makecell{Redis\\{[ms]}} & \makecell{Zmiana dla\\Caffeine} \\
+		\midrule
+		Lista 10 zadań & 7,57 & 0,99 & 2,27 & $-87\%$ \\
+		Lista 50 zadań & 23,16 & 0,76 & 1,73 & $-97\%$ \\
+		Lista 200 zadań & 92,19 & 1,58 & 4,00 & $-98\%$ \\
+		Kanały powiadomień & 0,352 & 0,002 & 0,154 & $-99\%$ \\
+		\midrule
+		Sprawdzenie zleconego skanowania sieci & 2,33 & 1,77 & 2,05 & $-24\%$ \\
+		Sygnał aktywności agenta & 2,20 & 2,00 & 2,08 & $-9\%$ \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Dla danych przechowywanych w cache czas odpowiedzi skrócił się o 87--99\%, więc wymaganie 30\% jest spełnione z dużym zapasem (tabela~\ref{tab:cache}). Im dłuższa lista zadań, tym większy zysk, bo bez cache baza musi odczytać więcej danych.
+
+Dwie ostatnie operacje przyspieszyły mniej, o 24\% i 9\%. Z cache pochodzą w nich tylko dane agenta potrzebne do uwierzytelnienia, a pozostała część operacji nadal korzysta z bazy. Ich p95 było z cache Caffeine nawet nieco wyższe niż bez niego: 3,6 zamiast 3,5~ms oraz 4,1 zamiast 3,3~ms. Obie operacje trwają jednak tylko kilka milisekund, więc takie różnice nie mają znaczenia dla działania systemu.
+
+Caffeine miał niższy średni czas niż Redis we wszystkich operacjach, ponieważ dane są w pamięci samego backendu i nie trzeba ich pobierać z innego serwera. Z tego powodu wybrano go do systemu.
+
+Wybór ten jest właściwy, dopóki backend działa na jednym serwerze. Jeżeli system się rozrośnie i ruch będzie rozdzielany przez \emph{load balancer} między kilka serwerów, każdy z nich miałby własną, osobną pamięć cache. Po zmianie danych na jednym serwerze pozostałe mogłyby przez pewien czas zwracać nieaktualne wartości. Trzeba będzie wtedy przejść na Redis, ponieważ jest on osobnym serwerem i wszystkie instancje backendu mogą korzystać z tego samego, współdzielonego cache. Odczyt będzie nieco wolniejszy niż z Caffeine, ale według pomiarów czas pobrania listy zadań nadal będzie o 70--96\% krótszy niż bez cache.
+
+\section{Czas działania modułu AI}
+
+\subsection{Sposób pomiaru}
+
+Moduł AI działa w usłudze AWS Lambda z 1024~MB pamięci. Do modułu wysłano kolejno 500 zapytań, a każde zawierało jedno jednominutowe okno jednego urządzenia. Wcześniej wysłano 10 zapytań rozgrzewających, których nie wliczono do wyników.
+
+Z limitem 100~ms porównano czas wykonania, który usługa AWS Lambda sama zapisuje dla każdego zapytania. Jest to czas samego przetwarzania, bez przesyłania danych przez sieć. Czas widziany przez wysyłającego podano dodatkowo.
+
+Osobno zbadano zimny start. Gdy funkcja przez pewien czas nie jest używana albo zapytań jest więcej niż uruchomionych instancji, usługa musi przygotować nową instancję i pierwsze zapytanie trwa dłużej. Dane o zimnych startach pochodzą z dzienników z 14 dni.
+
+\subsection{Wyniki}
+
+\begin{table}[H]
+	\centering
+	\caption{Czas przetwarzania jednego okna danych przez moduł AI}
+	\label{tab:ai-time}
+	\vspace{10pt}
+	\begin{tabular}{lcccc}
+		\toprule
+		Mierzony czas & Liczba zapytań & Średnia [ms] & p95 [ms] & Maksimum [ms] \\
+		\midrule
+		Wykonanie & 499 & 26,5 & 34,1 & 50,6 \\
+		Razem z siecią & 500 & 148,9 & 162,4 & 536,1 \\
+		Zimny start & 466 & 1840,8 & 2407,7 & 3435,5 \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+Wymaganie jest spełnione: nawet najdłuższe wykonanie trwało 50,6~ms, czyli około połowy limitu (tabela~\ref{tab:ai-time}). Jedno z 500 zapytań trafiło na zimny start i nie wliczono go do czasu wykonania, dlatego w pierwszym wierszu jest ich 499.
+
+Zimny start trwał średnio 1,8~s i dotyczył 5,4\% z 8679 zapytań. Przekracza więc limit, ale nie wpływa na wygodę użytkownika. Analiza działa w tle, a użytkownik nie czeka na jej wynik. Najwyżej wynik pojawi się około 2 sekund później.
+
+\section{Dostępność systemu}
+
+\subsection{Sposób pomiaru}
+
+Dostępność mierzy UptimeRobot, zewnętrzna usługa działająca poza infrastrukturą systemu. Dzięki temu wykrywa także awarię całego serwera. Co 5 minut wysyła zapytanie do trzech części systemu: aplikacji webowej, API oraz modułu AI. Adres sprawdzany w API potwierdza też działanie bazy danych.
+
+Pomiar rozpoczęto 19 grudnia 2026~r. Planowanych przerw, na przykład wdrożeń nowej wersji, nie odejmowano od wyniku.
+
+\subsection{Wyniki}
+
+\TODO{uzupełnić po 18 stycznia 2027 r.: dostępność w ciągu 30 dni i najdłuższa przerwa}
+
+\begin{table}[H]
+	\centering
+	\caption{Dostępność systemu w ciągu 30 dni}
+	\label{tab:availability}
+	\vspace{10pt}
+	\begin{tabular}{lcc}
+		\toprule
+		Część systemu & Dostępność (wymagane 99\%) & Najdłuższa przerwa (limit 1 h) \\
+		\midrule
+		Aplikacja webowa & \TODO{} & \TODO{} \\
+		API & \TODO{} & \TODO{} \\
+		Moduł AI & \TODO{} & \TODO{} \\
+		\bottomrule
+	\end{tabular}
+	\vspace{10pt}
+
+	\small Źródło: opracowanie własne.
+\end{table}
+
+\section{Ograniczenia}
+
+\textbf{Tylko ruch użytkowników.} W teście obciążeniowym nie symulowano agentów przesyłających wyniki pomiarów ani analizy AI. W rzeczywistości obciążają one ten sam serwer.
+
+\textbf{Jedno miejsce wysyłania zapytań.} Wszyscy symulowani użytkownicy łączyli się z jednego komputera. Dla użytkowników w innych miejscach czas przesyłania danych będzie inny.
+
+\textbf{Uproszczone dane.} Wszystkie zadania były typu \texttt{PING}, a konta testowe nie miały alertów. Sieć z większą liczbą urządzeń lub częstszymi pomiarami ma więcej wyników do podsumowania, więc jej metryki będą liczone dłużej.
+
+\textbf{Test cache na jednym komputerze.} Zapytania wysyłano jedno po drugim, a dane w trakcie testu się nie zmieniały, więc prawie zawsze były już w cache. Wynik pokazuje zysk w takim właśnie przypadku. Pierwszy odczyt po zmianie danych trwa tyle samo co bez cache.
+
+\textbf{Dokładność pomiaru dostępności.} Przy sprawdzaniu co 5 minut krótsza przerwa może pozostać niezauważona, a zmierzona długość przerwy może różnić się od rzeczywistej o około 5 minut. Wynik z jednego miesiąca nie gwarantuje też takiej samej dostępności w przyszłości.
+
+\section{Podsumowanie}
+
+System obsługuje 100 równoczesnych użytkowników, a 95\% zapytań do API trwa nie dłużej niż około 212~ms, przy limicie 500~ms. Cache skraca odczyt najczęściej używanych danych o co najmniej 87\%, przy wymaganych 30\%. Moduł AI przetwarza okno danych w czasie poniżej 51~ms, przy limicie 100~ms. \TODO{jedno zdanie o dostępności}
+
+Testy nie tylko potwierdziły spełnienie wymagań, ale też pomogły ulepszyć system. Pierwszy pomiar wykazał, że API odpowiada zbyt wolno, i wskazał najwolniejszą operację. Drugi pokazał, że poprawka, która na komputerze programisty wyglądała dobrze, na docelowym serwerze pogorszyła wynik. Dlatego każdą zmianę wydajności warto sprawdzać w tym samym środowisku, w którym działa system.
