@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="physic-arch" name="Architektura fizyczna">
+    <mxGraphModel dx="1300" dy="800" grid="0" page="0" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="aws" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;" value="Amazon Web Services" vertex="1">
+          <mxGeometry x="287.5" y="100" width="711" height="611" as="geometry"/>
+        </mxCell>
+        <mxCell id="ec2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;" value="Amazon EC2" vertex="1">
+          <mxGeometry x="313" y="148" width="449" height="432" as="geometry"/>
+        </mxCell>
+        <mxCell id="docker" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;" value="Docker Engine" vertex="1">
+          <mxGeometry x="334" y="182" width="406.5" height="381" as="geometry"/>
+        </mxCell>
+        <mxCell id="lan" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;" value="Sieć lokalna (LAN)" vertex="1">
+          <mxGeometry x="17" y="364" width="237" height="338.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;" value="Usługi zewnętrzne" vertex="1">
+          <mxGeometry x="1032.5" y="254" width="220" height="207" as="geometry"/>
+        </mxCell>
+        <mxCell id="browser" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Przeglądarka użytkownika" vertex="1">
+          <mxGeometry x="34" y="224" width="186" height="47" as="geometry"/>
+        </mxCell>
+        <mxCell id="caddy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Caddy&lt;br&gt;(HTTPS, frontend)" vertex="1">
+          <mxGeometry x="452.5" y="224" width="169.5" height="47" as="geometry"/>
+        </mxCell>
+        <mxCell id="backend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Backend&lt;br&gt;(cache Caffeine)" vertex="1">
+          <mxGeometry x="452.5" y="338.5" width="169.5" height="46.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="db" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="PostgreSQL" vertex="1">
+          <mxGeometry x="461" y="478" width="152.5" height="47" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Amazon S3 (kopie zapasowe)" vertex="1">
+          <mxGeometry x="427.5" y="635" width="220" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="lambda" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="AWS Lambda&lt;br&gt;(Moduł AI)" vertex="1">
+          <mxGeometry x="787" y="508" width="186.5" height="59" as="geometry"/>
+        </mxCell>
+        <mxCell id="client" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Klient desktopowy" vertex="1">
+          <mxGeometry x="42" y="406" width="186.5" height="47" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="" vertex="1">
+          <mxGeometry x="52" y="602.5" width="186.5" height="46.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="" vertex="1">
+          <mxGeometry x="47" y="597.5" width="186.5" height="46.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="devices" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Urządzenia sieciowe" vertex="1">
+          <mxGeometry x="42" y="592.5" width="186.5" height="46.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="smtp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Serwer SMTP" vertex="1">
+          <mxGeometry x="1049.5" y="292" width="186" height="42.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="telegram" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Telegram Bot API" vertex="1">
+          <mxGeometry x="1049.5" y="347" width="186" height="42.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="oauth" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;" value="Google / GitHub (OAuth2)" vertex="1">
+          <mxGeometry x="1049.5" y="402" width="186" height="42.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" parent="1" source="browser" target="caddy" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" parent="1" source="client" target="caddy" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=1;exitY=0.27;entryX=0;entryY=0.8;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" parent="1" source="caddy" target="backend" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" parent="1" source="backend" target="db" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=block;startFill=1;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" parent="1" source="db" target="s3" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" parent="1" source="backend" target="ext" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=1;exitY=0.33;entryX=0;entryY=0.483;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" parent="1" source="backend" target="lambda" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.73;entryX=0.5;entryY=0;startArrow=block;startFill=1;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" parent="1" source="client" target="devices" edge="1" style="html=1;rounded=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Żądanie HTTPS,&lt;br&gt;WebSocket" vertex="1">
+          <mxGeometry x="338" y="212.5" width="110" height="32.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Żądanie HTTPS" vertex="1">
+          <mxGeometry x="400" y="302.5" width="100" height="17.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Żądanie HTTP" vertex="1">
+          <mxGeometry x="541" y="296" width="81.5" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="t4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Odczyt/Zapis" vertex="1">
+          <mxGeometry x="541" y="422" width="75" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Kopia zapasowa" vertex="1">
+          <mxGeometry x="538" y="597" width="110" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="t6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Powiadomienia, uwierzytelnianie OAuth2" vertex="1">
+          <mxGeometry x="765" y="332" width="230" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="t7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Dane do analizy,&lt;br&gt;wynik analizy" vertex="1">
+          <mxGeometry x="885" y="422.5" width="112" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="t8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fillColor=none;strokeColor=none;fontSize=12;" value="Ping, TCP, HTTP" vertex="1">
+          <mxGeometry x="140" y="514" width="92.5" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
