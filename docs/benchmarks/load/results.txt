@@ -1,0 +1,159 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{phase:measure,name:alerts}
+    ✓ 'p(95)<500' p(95)=103.13ms
+
+    http_req_duration{phase:measure,name:devices}
+    ✓ 'p(95)<500' p(95)=100.71ms
+
+    http_req_duration{phase:measure,name:login}
+    ✓ 'p(95)<500' p(95)=305.97ms
+
+    http_req_duration{phase:measure,name:metrics}
+    ✓ 'p(95)<500' p(95)=415.71ms
+
+    http_req_duration{phase:measure,name:results}
+    ✓ 'p(95)<500' p(95)=151.42ms
+
+    http_req_duration{phase:measure}
+    ✓ 'p(95)<500' p(95)=212.07ms
+
+    http_req_failed{phase:measure}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..................: avg=83.12ms  min=37ms     med=51.06ms  max=2.05s p(90)=158.22ms p(95)=223.49ms
+      { expected_response:true }.......: avg=83.12ms  min=37ms     med=51.06ms  max=2.05s p(90)=158.22ms p(95)=223.49ms
+      { phase:measure,name:alerts }....: avg=59.37ms  min=39.74ms  med=47.81ms  max=1.06s p(90)=69.99ms  p(95)=103.13ms
+      { phase:measure,name:devices }...: avg=57.91ms  min=37.46ms  med=46.83ms  max=1.31s p(90)=68.25ms  p(95)=100.71ms
+      { phase:measure,name:login }.....: avg=195.97ms min=141.58ms med=174.75ms max=1.17s p(90)=269.3ms  p(95)=305.97ms
+      { phase:measure,name:metrics }...: avg=186.62ms min=88.12ms  med=146.33ms max=2.05s p(90)=311.81ms p(95)=415.71ms
+      { phase:measure,name:results }...: avg=76.85ms  min=46.6ms   med=61.79ms  max=1.29s p(90)=113.47ms p(95)=151.42ms
+      { phase:measure }................: avg=80.01ms  min=37ms     med=50.39ms  max=2.05s p(90)=152.78ms p(95)=212.07ms
+    http_req_failed....................: 0.00%  0 out of 61374
+      { phase:measure }................: 0.00%  0 out of 51732
+    http_reqs..........................: 61374  81.831924/s
+
+    EXECUTION
+    iteration_duration.................: avg=1m6s     min=50.67s   med=1m6s     max=1m24s p(90)=1m13s    p(95)=1m15s   
+    iterations.........................: 1032   1.375999/s
+    vus................................: 53     min=2          max=100
+    vus_max............................: 100    min=100        max=100
+
+    NETWORK
+    data_received......................: 227 MB 303 kB/s
+    data_sent..........................: 4.6 MB 6.2 kB/s
+
+
+
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{phase:measure,name:alerts}
+    ✓ 'p(95)<500' p(95)=92.13ms
+
+    http_req_duration{phase:measure,name:devices}
+    ✓ 'p(95)<500' p(95)=90.19ms
+
+    http_req_duration{phase:measure,name:login}
+    ✓ 'p(95)<500' p(95)=268.63ms
+
+    http_req_duration{phase:measure,name:metrics}
+    ✓ 'p(95)<500' p(95)=378.11ms
+
+    http_req_duration{phase:measure,name:results}
+    ✓ 'p(95)<500' p(95)=140.12ms
+
+    http_req_duration{phase:measure}
+    ✓ 'p(95)<500' p(95)=197.15ms
+
+    http_req_failed{phase:measure}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..................: avg=74.93ms  min=36.4ms   med=49.47ms  max=1.39s    p(90)=145.31ms p(95)=191.02ms
+      { expected_response:true }.......: avg=74.93ms  min=36.4ms   med=49.47ms  max=1.39s    p(90)=145.31ms p(95)=191.02ms
+      { phase:measure,name:alerts }....: avg=56.35ms  min=39.37ms  med=47.71ms  max=752ms    p(90)=67.69ms  p(95)=92.13ms 
+      { phase:measure,name:devices }...: avg=55.26ms  min=37.99ms  med=46.19ms  max=723.87ms p(90)=65.56ms  p(95)=90.19ms 
+      { phase:measure,name:login }.....: avg=186.44ms min=140.98ms med=168.05ms max=728.02ms p(90)=241.68ms p(95)=268.63ms
+      { phase:measure,name:metrics }...: avg=177.88ms min=87.82ms  med=144.6ms  max=1.39s    p(90)=282.44ms p(95)=378.11ms
+      { phase:measure,name:results }...: avg=74.31ms  min=44.08ms  med=61.57ms  max=1.19s    p(90)=104.12ms p(95)=140.12ms
+      { phase:measure }................: avg=76.32ms  min=36.4ms   med=49.84ms  max=1.39s    p(90)=148.57ms p(95)=197.15ms
+    http_req_failed....................: 0.00%  0 out of 61627
+      { phase:measure }................: 0.00%  0 out of 51864
+    http_reqs..........................: 61627  82.169229/s
+
+    EXECUTION
+    iteration_duration.................: avg=1m6s     min=48.12s   med=1m6s     max=1m24s    p(90)=1m12s    p(95)=1m14s   
+    iterations.........................: 1040   1.386665/s
+    vus................................: 52     min=2          max=100
+    vus_max............................: 100    min=100        max=100
+
+    NETWORK
+    data_received......................: 225 MB 300 kB/s
+    data_sent..........................: 4.7 MB 6.2 kB/s
+
+
+
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{phase:measure,name:alerts}
+    ✓ 'p(95)<500' p(95)=90.1ms
+
+    http_req_duration{phase:measure,name:devices}
+    ✓ 'p(95)<500' p(95)=88.85ms
+
+    http_req_duration{phase:measure,name:login}
+    ✓ 'p(95)<500' p(95)=298.24ms
+
+    http_req_duration{phase:measure,name:metrics}
+    ✓ 'p(95)<500' p(95)=385.6ms
+
+    http_req_duration{phase:measure,name:results}
+    ✓ 'p(95)<500' p(95)=142.34ms
+
+    http_req_duration{phase:measure}
+    ✓ 'p(95)<500' p(95)=194.6ms
+
+    http_req_failed{phase:measure}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..................: avg=78.74ms  min=36.8ms  med=49.65ms  max=3.54s    p(90)=146.88ms p(95)=196.62ms
+      { expected_response:true }.......: avg=78.74ms  min=36.8ms  med=49.65ms  max=3.54s    p(90)=146.88ms p(95)=196.62ms
+      { phase:measure,name:alerts }....: avg=55.62ms  min=39.3ms  med=47.51ms  max=640.85ms p(90)=65.88ms  p(95)=90.1ms  
+      { phase:measure,name:devices }...: avg=53.66ms  min=39.08ms med=45.86ms  max=656.32ms p(90)=63.76ms  p(95)=88.85ms 
+      { phase:measure,name:login }.....: avg=187.38ms min=140.1ms med=166.93ms max=758.92ms p(90)=243.98ms p(95)=298.24ms
+      { phase:measure,name:metrics }...: avg=176.36ms min=87.93ms med=142.73ms max=1.07s    p(90)=283.4ms  p(95)=385.6ms 
+      { phase:measure,name:results }...: avg=74.62ms  min=45.71ms med=60.46ms  max=560.02ms p(90)=104.54ms p(95)=142.34ms
+      { phase:measure }................: avg=75.24ms  min=36.8ms  med=49.68ms  max=1.07s    p(90)=146.88ms p(95)=194.6ms 
+    http_req_failed....................: 0.00%  0 out of 61822
+      { phase:measure }................: 0.00%  0 out of 51951
+    http_reqs..........................: 61822  82.429266/s
+
+    EXECUTION
+    iteration_duration.................: avg=1m5s     min=51.9s   med=1m5s     max=1m22s    p(90)=1m12s    p(95)=1m14s   
+    iterations.........................: 1043   1.390666/s
+    vus................................: 55     min=2          max=100
+    vus_max............................: 100    min=100        max=100
+
+    NETWORK
+    data_received......................: 225 MB 300 kB/s
+    data_sent..........................: 4.7 MB 6.2 kB/s
+
+
+

@@ -46,6 +46,40 @@ p95 of the main endpoints:
 All endpoints are in `results-before.csv`. The slowest one is metrics: 14% of the requests, but over 40% of
 the total response time. The highest CPU usage of the server was 93%.
 
+## Optimisation
+
+1. The metrics page runs three queries over the results of the last 24 h (about 14 000 rows). The index only
+   told where the rows are, so the database read each of them from the table. The index now also has the
+   `success` and `response_time_ms` columns, and the queries use `COUNT(*)` instead of `COUNT(r)`, so they
+   need only the index.
+2. The first test after this change was worse: p95 was 1.93 s and it was stopped after one run. The index
+   grew from 60 to 127 MB, so the table and the index no longer fit in the memory of the database, and the
+   disk reached its limit of 3000 reads per second. Most of the reads came from the query that counts all
+   results of a task for the results page, because it still read the table. It now uses `COUNT(*)` too.
+
+## Results after the optimisation
+
+Run on 2026-12-29 on the same server, with the same scenario and data. Times in milliseconds.
+
+| Run | Requests | Failed | Mean | p95 | Requirement |
+|---|---:|---:|---:|---:|---|
+| 1 | 51732 | 0% | 80 | 212 | met |
+| 2 | 51864 | 0% | 76 | 197 | met |
+| 3 | 51951 | 0% | 75 | 195 | met |
+
+p95 of the main endpoints:
+
+| Endpoint | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Login | 306 | 269 | 298 |
+| Devices | 101 | 90 | 89 |
+| Results | 151 | 140 | 142 |
+| Metrics | 416 | 378 | 386 |
+| Alerts | 103 | 92 | 90 |
+
+The output of k6 is in `results.txt`. The highest CPU usage of the server fell from 93% to 65%.
+Both requirements are met.
+
 ## How to run
 
 ```bash
