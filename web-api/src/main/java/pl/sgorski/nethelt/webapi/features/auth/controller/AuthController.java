@@ -1,8 +1,8 @@
 package pl.sgorski.nethelt.webapi.features.auth.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +33,9 @@ public final class AuthController {
   private final AccessTokenService accessTokenService;
 
   @PostMapping("/login")
-  public ResponseEntity<JwtResponse> login(@RequestBody @Valid LoginRequest request) {
-    var user = localAuthService.login(authMapper.toCommand(request));
+  public ResponseEntity<JwtResponse> login(
+      @RequestBody @Valid LoginRequest request, HttpServletRequest httpRequest) {
+    var user = localAuthService.login(authMapper.toCommand(request, httpRequest.getRemoteAddr()));
     var body = new JwtResponse(accessTokenService.generateAccessToken(user));
     return buildResponseWithRefreshToken(user, HttpStatus.OK, body);
   }
@@ -57,8 +58,7 @@ public final class AuthController {
 
   @PostMapping("/logout")
   public ResponseEntity<Void> logout(
-      @CookieValue(value = CookieNames.REFRESH_TOKEN, required = false)
-          @Nullable String refreshTokenCookie) {
+      @CookieValue(value = CookieNames.REFRESH_TOKEN, required = false) String refreshTokenCookie) {
     if (refreshTokenCookie != null && !refreshTokenCookie.isBlank()) {
       refreshTokenService.revokeToken(refreshTokenCookie);
     }

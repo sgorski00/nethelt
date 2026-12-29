@@ -40,6 +40,8 @@ nano .env
 | `JWT_SECRET_KEY` | Secret key used for signing JWT tokens |
 | `JWT_EXPIRATION` | Access token expiration time |
 | `REFRESH_TOKEN_EXPIRATION` | Refresh token expiration time |
+| `LOGIN_MAX_FAILED_ATTEMPTS` | Failed logins allowed for one email from one client address before the API answers 429 (default `5`) |
+| `LOGIN_ATTEMPTS_WINDOW` | Time after the first failed login when the counter starts again (default `15m`) |
 | `ADMIN_EMAIL` | Email of the first admin, created on startup while there is no active admin (an existing account with this email gets the admin role) |
 | `ADMIN_PASSWORD` | Password of the first admin: 8+ chars, uppercase, lowercase, digit and special char. Used only when the account is created |
 

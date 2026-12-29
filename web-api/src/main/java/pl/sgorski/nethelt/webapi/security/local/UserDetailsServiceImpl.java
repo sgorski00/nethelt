@@ -5,6 +5,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import pl.sgorski.nethelt.webapi.exception.domain.user.UserNotFoundException;
 import pl.sgorski.nethelt.webapi.features.user.service.UserService;
 
 @Service
@@ -15,6 +16,10 @@ public final class UserDetailsServiceImpl implements UserDetailsService {
 
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-    return userService.getUser(email);
+    try {
+      return userService.getUser(email);
+    } catch (UserNotFoundException ex) {
+      throw new UsernameNotFoundException(ex.getMessage(), ex);
+    }
   }
 }

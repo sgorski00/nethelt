@@ -1,8 +1,11 @@
 package pl.sgorski.nethelt.webapi.web;
 
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import pl.sgorski.nethelt.webapi.exception.application.AlreadyExistsException;
 import pl.sgorski.nethelt.webapi.exception.application.NotAllowedException;
 import pl.sgorski.nethelt.webapi.exception.application.NotFoundException;
+import pl.sgorski.nethelt.webapi.exception.application.TooManyRequestsException;
 import pl.sgorski.nethelt.webapi.exception.application.ValidationFailedException;
 
 @Slf4j
@@ -58,6 +62,17 @@ public final class GlobalExceptionHandler {
     return problem;
   }
 
+  @ExceptionHandler(TooManyRequestsException.class)
+  public ResponseEntity<ProblemDetail> handleTooManyRequestsException(TooManyRequestsException ex) {
+    var problem = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+    problem.setTitle("Too Many Requests");
+    problem.setDetail(ex.getMessage());
+    var retryAfterSeconds = Math.max(1, roundUpToSeconds(ex.getRetryAfter()));
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds))
+        .body(problem);
+  }
+
   @ExceptionHandler(ValidationFailedException.class)
   public ProblemDetail handleValidationFailedException(ValidationFailedException ex) {
     var problem = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -81,6 +96,10 @@ public final class GlobalExceptionHandler {
     problemDetail.setDetail("Something went wrong. Please try again later or contact support.");
     log.error("Unhandled exception occurred: {}", ex.getMessage(), ex);
     return problemDetail;
+  }
+
+  private static long roundUpToSeconds(Duration duration) {
+    return Math.ceilDiv(duration.toMillis(), 1000);
   }
 
   private String getValidationFailedMessage(MethodArgumentNotValidException ex) {
